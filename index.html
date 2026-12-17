@@ -2,9 +2,25 @@
 <html lang="ro">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Peretele TV</title>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&display=swap" rel="stylesheet">
+<script>
+// conectează din timp serverele streamurilor salvate, înainte să se descarce hls.js
+try {
+  const sl = JSON.parse(localStorage.tvSlots || '[]'), n = +(localStorage.tvCount || 4);
+  [...new Set(sl.slice(0, n).filter(Boolean).map(c => new URL(c.url).origin))].slice(0, 8).forEach(o => {
+    const l = document.createElement('link');
+    l.rel = 'preconnect'; l.href = o; l.crossOrigin = '';
+    document.head.append(l);
+  });
+} catch {}
+</script>
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link rel="preconnect" href="https://fndjrfieitieqzafhyzz.supabase.co" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/hls.js@1.5.15/dist/hls.min.js">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root{color-scheme:dark;--bg:#080a10;--panel:#121622;--glass:rgba(18,22,34,.78);--line:#ffffff17;--accent:#8aa6ff;--live:#ff5468}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -22,14 +38,16 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline
 .scr.solo{position:fixed;inset:0;z-index:2;border-radius:0}
 .scr:focus{outline:none}
 video{width:100%;height:100%;object-fit:contain;display:block}
-.umd{position:absolute;top:0;left:0;right:0;display:flex;gap:6px;align-items:center;padding:8px 8px 22px;white-space:nowrap;background:linear-gradient(#000b,transparent);transition:opacity .3s}
-.name{min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:700;font-size:17px}
-.st{margin-right:auto;font-size:12px;padding:1px 8px;border-radius:99px;background:var(--glass)}
+#warm{position:fixed;left:0;top:0;width:160px;height:90px;overflow:hidden;opacity:0;pointer-events:none;z-index:-1}
+.umd{position:absolute;top:0;left:0;right:0;display:flex;gap:4px;align-items:center;padding:6px 6px 18px;white-space:nowrap;background:linear-gradient(#000b,transparent);transition:opacity .3s}
+.name{min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:700;font-size:15px}
+.st{margin-right:auto;font-size:11px;padding:0 6px;border-radius:99px;background:var(--glass)}
 .st:empty{visibility:hidden}
 .st[data-s="LIVE"]{background:var(--live);font-weight:700}
-.umd button{min-width:28px;height:28px;padding:0;background:var(--glass)}
+.umd button{min-width:26px;height:26px;padding:0;background:var(--glass)}
 .umd button:hover{background:#ffffff30}
-.umd .ic{width:15px;height:15px}
+.umd .ic{width:14px;height:14px}
+.umd .fav.on .ic{fill:#ffd24a;stroke:#ffd24a}
 .scr.sel:not(.solo)::before{content:"";position:absolute;inset:0;border:3px solid var(--accent);border-radius:10px;box-shadow:inset 0 0 18px #8aa6ff77;z-index:1;pointer-events:none;transition:opacity .3s}
 #bar{position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:3;display:flex;align-items:center;gap:4px;padding:5px;border-radius:99px;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(16px);box-shadow:0 10px 30px #0009;white-space:nowrap;max-width:96vw;overflow-x:auto;transition:opacity .3s}
 body.solo #bar{display:none}
@@ -37,6 +55,7 @@ body.solo #bar{display:none}
 #layouts button{height:30px;min-width:30px;padding:0 6px}
 #layouts button.on{background:var(--accent);color:#0a0d18;font-weight:700}
 #hint{position:fixed;left:50%;bottom:68px;transform:translateX(-50%);z-index:3;font-size:14px;white-space:nowrap;background:var(--glass);border:1px solid var(--line);padding:4px 14px;border-radius:99px;transition:opacity .3s}
+#hint:empty{display:none}
 kbd{font:700 12px "Barlow Condensed",sans-serif;background:#ffffff1f;border-radius:5px;padding:1px 6px;margin:0 4px 0 10px}
 kbd:first-child{margin-left:0}
 aside{position:fixed;inset:0;z-index:4;display:flex;flex-direction:column;background:linear-gradient(#141a2b,var(--bg) 260px)}
@@ -47,18 +66,20 @@ body.nolist aside,body:not(.nolist) #hint{display:none}
 .head button{height:38px;background:#ffffff10;border:1px solid var(--line)}
 #msg{opacity:.6;font-size:13px;width:100%}
 h2{font-size:20px;font-weight:700;padding:0 14px 8px}
-#recentBox{flex:none;padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:10px}
+#recentBox,#favBox{flex:none;padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:10px}
 #none{padding:0 14px;font-size:14px;opacity:.6}
-#recent{display:flex;gap:10px;overflow-x:auto;padding:4px 12px;scrollbar-width:none}
-#recent .card{flex:0 0 calc((100% - 50px)/6)}
+#recent,#favs{display:flex;gap:10px;overflow-x:auto;padding:4px 12px;scrollbar-width:none}
+#recent .card,#favs .card{flex:0 0 calc((100% - 50px)/6)}
 #list{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:max-content;align-content:start;gap:10px;padding:4px 12px 16px}
-@media(max-width:900px){#list{grid-template-columns:repeat(3,minmax(0,1fr))}#recent .card{flex-basis:38%}}
+@media(max-width:900px){#list{grid-template-columns:repeat(3,minmax(0,1fr))}#recent .card,#favs .card{flex-basis:38%}}
 .card{display:block;position:relative;height:auto;min-width:0;padding:0;border-radius:12px;background:var(--panel);overflow:hidden}
 .card video{height:auto;aspect-ratio:16/9;object-fit:cover;pointer-events:none}
 .card:focus{transform:scale(1.04);z-index:1}
-.card:focus::after{content:"";position:absolute;inset:0;border:3px solid var(--accent);border-radius:12px}
+.card:focus::after{content:"";position:absolute;inset:0;border:3px solid var(--accent);border-radius:12px;pointer-events:none}
 #list i{grid-column:1/-1;height:1px}
-.card span{position:absolute;left:0;right:0;bottom:0;padding:18px 10px 5px;background:linear-gradient(transparent,#000d);font-size:15px;text-align:left;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.fv{position:absolute;top:6px;right:6px;z-index:1;width:30px;height:30px;display:grid;place-items:center;border-radius:50%;background:var(--glass);font-size:17px;line-height:1;color:#fff;cursor:pointer}
+.fv.on{color:#ffd24a}
+.card .nm{position:absolute;left:0;right:0;bottom:0;padding:18px 10px 5px;background:linear-gradient(transparent,#000d);font-size:15px;text-align:left;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 body.idle,body.idle *{cursor:none}
 body.idle #bar,body.idle #hint,body.idle .umd,body.idle .scr::before{opacity:0;pointer-events:none}
 #setup{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:20px;background:radial-gradient(circle at 50% 30%,#1d2540,var(--bg))}
@@ -68,11 +89,63 @@ body.idle #bar,body.idle #hint,body.idle .umd,body.idle .scr::before{opacity:0;p
 .box input{height:42px;padding:0 16px;background:#ffffff10;border:1px solid var(--line)}
 .box button{height:44px;background:#ffffff10;border:1px solid var(--line)}
 .box button.main{background:var(--accent);color:#0a0d18;font-weight:700}
+
+/* ---------- telefon ---------- */
+html{overscroll-behavior:none}
+*{-webkit-tap-highlight-color:transparent}
+button,.scr,.card{touch-action:manipulation}
+.scr.solo{touch-action:none}
+.scr.solo .umd{padding:calc(10px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 26px calc(10px + env(safe-area-inset-left))}
+aside{padding-top:env(safe-area-inset-top);padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+body.touch #hint{bottom:calc(70px + env(safe-area-inset-bottom))}
+body.touch.solo #hint{bottom:calc(24px + env(safe-area-inset-bottom))}
+body.touch #bar button{min-width:40px;height:40px}
+body.touch #layouts button{min-width:36px;height:36px}
+/* în ecran complet butoanele sunt mari */
+body.touch .scr.solo .umd{gap:8px}
+body.touch .scr.solo .umd button{min-width:40px;height:40px}
+body.touch .scr.solo .umd .ic{width:20px;height:20px}
+body.touch .scr.solo .name{font-size:18px}
+body.touch .scr.solo .st{font-size:12px;padding:1px 8px}
+
+/* grila compactă: telefon vertical și orizontal */
+@media(max-width:600px),(max-height:500px){
+  .head{gap:6px;padding:8px 10px}
+  .head input,.head button,body.touch .head input,body.touch .head button{height:40px}
+  .head input{min-width:0}
+  #q{order:1;flex:1 1 0}
+  #opts{order:2}
+  #close{order:3}
+  #opts,#close{min-width:40px;padding:0}
+  .head.open #opts{background:var(--accent);color:#0a0d18}
+  .head .adv{order:5}
+  #url{flex:1 1 100%}
+  #load,#pickFile{flex:1}
+  .head:not(.open) .adv,.head:not(.open) #msg{display:none}
+  #msg{order:9}
+  h2{font-size:13px;padding:0 12px 4px;opacity:.8;letter-spacing:.6px;text-transform:uppercase}
+  #recentBox,#favBox{padding-bottom:8px;margin-bottom:8px}
+  #recentBox:not(:has(#recent .card:not([hidden]))){display:none}
+  #favBox:not(:has(#favs .card:not([hidden]))){display:none}
+  #recent,#favs{gap:8px;padding:0 10px}
+  #recent .card,#favs .card{flex:0 0 116px;border-radius:10px}
+  .card .nm{font-size:12px;padding:12px 6px 3px}
+  #list{gap:8px;padding:2px 10px calc(16px + env(safe-area-inset-bottom))}
+}
+@media(max-width:600px){
+  #bar{bottom:calc(8px + env(safe-area-inset-bottom));max-width:calc(100vw - 16px)}
+  #list{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #hint{font-size:13px;max-width:94vw;overflow:hidden;text-overflow:ellipsis}
+}
+@media(max-height:500px) and (min-width:601px){
+  #list{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
 </style>
 </head>
 <body class="nolist">
-<svg hidden xmlns="http://www.w3.org/2000/svg"><symbol id="i-grid" viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></symbol><symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></symbol><symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></symbol><symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></symbol><symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM17 9a4 4 0 0 1 0 6"/></symbol><symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM17 9l5 6M22 9l-5 6"/></symbol><symbol id="i-swap" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4l2-2M20 20v-5h-5"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol><symbol id="i-load" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></symbol><symbol id="i-file" viewBox="0 0 24 24"><path d="M3 6h6l2 2h10v11H3z"/></symbol></svg>
+<svg hidden xmlns="http://www.w3.org/2000/svg"><symbol id="i-grid" viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></symbol><symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></symbol><symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></symbol><symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></symbol><symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM17 9a4 4 0 0 1 0 6"/></symbol><symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM17 9l5 6M22 9l-5 6"/></symbol><symbol id="i-swap" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4l2-2M20 20v-5h-5"/></symbol><symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol><symbol id="i-load" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></symbol><symbol id="i-file" viewBox="0 0 24 24"><path d="M3 6h6l2 2h10v11H3z"/></symbol><symbol id="i-opt" viewBox="0 0 24 24"><path d="M4 6h8M20 6h0M4 12h2M14 12h6M4 18h10M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></symbol></svg>
 <main id="wall"></main>
+<div id="warm" aria-hidden="true"></div>
 <div id="setup" hidden><div class="box"></div></div>
 <div id="hint"></div>
 <nav id="bar">
@@ -85,14 +158,19 @@ body.idle #bar,body.idle #hint,body.idle .umd,body.idle .scr::before{opacity:0;p
 </nav>
 <aside>
   <div class="head">
-    <input id="url" type="url" placeholder="Link playlist .m3u">
-    <button id="load"><svg class="ic" aria-hidden="true"><use href="#i-load"/></svg>Încarcă</button>
-    <button id="pickFile"><svg class="ic" aria-hidden="true"><use href="#i-file"/></svg>Fișier</button>
+    <input id="url" class="adv" type="url" placeholder="Link playlist .m3u">
+    <button id="load" class="adv"><svg class="ic" aria-hidden="true"><use href="#i-load"/></svg>Încarcă</button>
+    <button id="pickFile" class="adv"><svg class="ic" aria-hidden="true"><use href="#i-file"/></svg>Fișier</button>
     <input id="file" type="file" accept=".m3u,.m3u8" hidden>
     <input id="q" type="search" placeholder="Caută…">
     <button id="close" title="Închide"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+    <button id="opts" title="Listă / opțiuni" hidden><svg class="ic" aria-hidden="true"><use href="#i-opt"/></svg></button>
     <div id="msg"></div>
   </div>
+  <section id="favBox" hidden>
+    <h2>Favorite</h2>
+    <div id="favs"></div>
+  </section>
   <section id="recentBox">
     <h2>Alese de tine</h2>
     <p id="none">Aici apar canalele alese de tine, după ce nu mai sunt pe ecran.</p>
@@ -111,7 +189,9 @@ let channels = [], screens = [], selected = 0, sound = false, solo = null;
 let count = read('tvCount', 4);
 const slots = read('tvSlots', []);
 let recent = read('tvPicked', []);
+let favs = read('tvFavs', []);
 const used = new Set();
+const saver = () => !!navigator.connection?.saveData; // Data Saver pornit pe telefon
 
 // live-uri care nu au rulat: ținute minte și după repornire
 const bad = new Set(read('tvBad', []));
@@ -139,6 +219,34 @@ function emptyNote() {
 const key = c => c ? (c.name.trim().toLowerCase() || c.url) : null;
 const onWall = () => new Set(slots.slice(0, count).filter(Boolean).map(key));
 const isOpen = () => !document.body.classList.contains('nolist');
+
+// ---------- favorite ----------
+const isFav = c => !!c && favs.some(f => key(f) === key(c));
+function toggleFav(c) {
+  if (!c) return;
+  favs = isFav(c) ? favs.filter(f => key(f) !== key(c)) : [{ name: c.name, url: c.url }, ...favs];
+  save('tvFavs', favs);
+  paintFavs();
+  if (isOpen()) renderFavs();
+}
+function paintFavs() {
+  screens.forEach((s, i) => s.el.querySelector('.fav')?.classList.toggle('on', isFav(slots[i])));
+  document.querySelectorAll('.card .fv').forEach(f => {
+    const on = isFav(f.parentElement.ch);
+    f.textContent = on ? '★' : '☆';
+    f.classList.toggle('on', on);
+  });
+}
+function renderFavs() {
+  const box = $('favs');
+  box.querySelectorAll('.card').forEach(c => { visible.unobserve(c); inView.delete(c); stopPreview(c); });
+  box.replaceChildren();
+  if (isOpen()) {
+    const taken = onWall();
+    favs.filter(c => !taken.has(key(c))).forEach(c => box.append(makeCard(c)));
+  }
+  $('favBox').hidden = !box.children.length;
+}
 
 function parseM3U(text, base) {
   if (/#EXT-X-(STREAM-INF|TARGETDURATION)/.test(text))
@@ -209,27 +317,82 @@ function stop(s) {
   s.st.textContent = '';
 }
 
-function play(s, ch) {
+// cât buffer ține un ecran, după ce a pornit: mai mult pe ecran complet, mai puțin când sunt multe ecrane
+function bufFor(s) {
+  if (s.warm) return 2;
+  if (solo !== null) return solo === screens.indexOf(s) ? 30 : 4;
+  return count <= 2 ? 24 : count <= 4 ? 18 : count <= 9 ? 10 : 6;
+}
+
+// plafon de calitate (nivel maxim): doar ecranul selectat primește calitate mare când sunt multe ecrane
+function capFor(s) {
+  if (s.warm || saver()) return 0;
+  if (solo !== null) return -1;
+  const other = screens.indexOf(s) !== selected;
+  if (count >= 9 && other) return 0;
+  if (count >= 4 && other) return 1;
+  return -1;
+}
+function applyCaps() {
+  screens.forEach(s => { if (s.hls) s.hls.autoLevelCapping = capFor(s); });
+}
+
+// pornirea poate fi amânată puțin (ecranul selectat pornește primul și primește prima bandă)
+function play(s, ch, delay = 0) {
   stop(s);
   used.add(ch.url);
   s.url = ch.url;
-  s.ok = Date.now();
+  s.ok = Date.now() + delay;
   s.last = 0;
   s.played = false;
   s.st.textContent = 'conectare…';
+  s.video.preload = 'auto';
+  if (delay) s.timer = setTimeout(() => go(s, ch), delay);
+  else go(s, ch);
+}
+
+function go(s, ch) {
+  if (s.url !== ch.url) return;
   if (window.Hls && Hls.isSupported()) {
-    let tries = 0;
-    const hls = s.hls = new Hls({ capLevelToPlayerSize: true, maxBufferLength: 10, maxMaxBufferLength: 15, maxBufferSize: 8e6, backBufferLength: 0 });
+    let tries = 0, grown = false;
+    const hls = s.hls = new Hls({
+      lowLatencyMode: false,         // fără cereri pentru fragmente parțiale (mai puține cereri)
+      startLevel: 0,                 // pornește pe calitatea cea mai mică; ABR urcă singur după primul fragment
+      startFragPrefetch: true,       // cere primul fragment în paralel cu lista de calități
+      capLevelToPlayerSize: true,    // nu descarcă mai mult decât încape în ecran
+      ignoreDevicePixelRatio: true,  // pe ecrane dense (iPhone) nu cere rezoluție dublă
+      liveSyncDurationCount: 2,
+      liveMaxLatencyDurationCount: 6,
+      maxBufferLength: 4,            // buffer mic la start, crește după primul fragment
+      maxMaxBufferLength: 30,
+      maxBufferSize: 12e6,
+      backBufferLength: 0,
+      maxBufferHole: 0.5,
+      nudgeMaxRetry: 6,
+      manifestLoadingTimeOut: 6000,
+      manifestLoadingMaxRetry: 2,
+      manifestLoadingRetryDelay: 400,
+      levelLoadingTimeOut: 6000,
+      levelLoadingMaxRetry: 2,
+      levelLoadingRetryDelay: 400,
+      fragLoadingTimeOut: 8000,
+      fragLoadingMaxRetry: 3,
+      fragLoadingRetryDelay: 400
+    });
+    hls.autoLevelCapping = capFor(s);
     hls.on(Hls.Events.MANIFEST_PARSED, () => s.video.play().catch(() => {}));
-    hls.on(Hls.Events.FRAG_BUFFERED, () => tries = 0);
+    hls.on(Hls.Events.FRAG_BUFFERED, () => {
+      tries = 0;
+      if (!grown) { grown = true; hls.config.maxBufferLength = bufFor(s); } // acum umple bufferul în fundal
+    });
     hls.on(Hls.Events.ERROR, (_, d) => {
       if (!d.fatal) return;
-      if (++tries > 3) { markBad(ch.url); hls.destroy(); s.st.textContent = 'offline'; return; }
+      if (++tries > 4) { markBad(ch.url); hls.destroy(); s.st.textContent = 'offline'; return; }
       s.st.textContent = 'reîncerc…';
       s.timer = setTimeout(() => {
         if (d.type === Hls.ErrorTypes.MEDIA_ERROR) hls.recoverMediaError();
-        else { hls.loadSource(ch.url); hls.startLoad(); }
-      }, 2000 * tries);
+        else { hls.loadSource(ch.url); hls.startLoad(-1); }
+      }, 400 * tries);
     });
     hls.loadSource(ch.url);
     hls.attachMedia(s.video);
@@ -239,21 +402,100 @@ function play(s, ch) {
   }
 }
 
+// ---------- preîncărcare pentru zapping instant (doar în ecran complet) ----------
+// canalele vecine rulează mut, la calitate minimă și buffer de 2 s, într-un loc ascuns; la swipe se mută direct pe ecran
+const warm = new Map(); // url -> player
+let dir = 1;            // ultima direcție de swipe; în direcția asta se preîncarcă canalul următor
+
+// următoarele n canale libere și funcționale, în direcția step, față de canalul din ecran complet
+function around(step, n) {
+  const out = [], total = channels.length;
+  if (!total || solo === null) return out;
+  const taken = onWall();
+  let j = channels.findIndex(c => key(c) === key(slots[solo]));
+  for (let t = 0; t < total && out.length < n; t++) {
+    j = (j + step + total) % total;
+    const c = channels[j];
+    if (!taken.has(key(c)) && !bad.has(c.url)) out.push(c);
+  }
+  return out;
+}
+
+function startWarm(ch) {
+  if (warm.has(ch.url) || !window.Hls || !Hls.isSupported()) return;
+  const v = document.createElement('video');
+  v.muted = true;
+  v.autoplay = true;
+  v.playsInline = true;
+  $('warm').append(v);
+  const w = { video: v, st: document.createElement('span'), hls: null, url: null, timer: 0, warm: true };
+  v.onplaying = () => w.st.textContent = 'LIVE';
+  v.onwaiting = () => w.st.textContent = 'buffer…';
+  warm.set(ch.url, w);
+  play(w, ch);
+}
+
+function dropWarm(url) {
+  const w = warm.get(url);
+  if (!w) return;
+  warm.delete(url);
+  stop(w);
+  w.video.remove();
+}
+
+function warmNeighbors() {
+  const want = new Map();
+  if (solo !== null && !isOpen() && !document.hidden && slots[solo] && !saver()) {
+    [...around(dir, 1), ...around(-dir, 1)].forEach(c => want.set(c.url, c));
+  }
+  for (const url of [...warm.keys()]) if (!want.has(url)) dropWarm(url);
+  want.forEach(c => startWarm(c));
+}
+
+// mută playerul deja pornit în locul ecranului
+function adopt(i, w) {
+  const s = screens[i];
+  stop(s);
+  s.video.replaceWith(w.video);
+  Object.assign(w, { el: s.el, name: s.name, st: s.st });
+  delete w.warm;
+  screens[i] = w;
+  w.ok = Date.now();
+  w.last = w.video.currentTime;
+  w.played = w.video.currentTime > 0;
+  w.st.textContent = 'buffer…';
+  select(selected);
+  if (w.hls) { w.hls.config.maxBufferLength = bufFor(w); w.hls.autoLevelCapping = capFor(w); }
+  w.video.play().catch(() => {}); // mutarea în DOM oprește video-ul; îl repornim
+}
+
 // singurul loc care decide ce rulează
 function sync() {
   const blocked = isOpen() || document.hidden || !$('setup').hidden;
-  screens.forEach((s, i) => {
+  // ecranul selectat pornește primul; restul, eșalonat la 100 ms, ca să nu se bată pe bandă
+  const order = screens.map((_, i) => i).sort((a, b) => (b === selected) - (a === selected));
+  let started = 0;
+  order.forEach(i => {
+    const s = screens[i];
     const ch = slots[i];
     const want = !blocked && (solo === null || solo === i) ? ch : null;
     s.el.classList.toggle('empty', !ch);
     s.el.classList.toggle('solo', solo === i);
     s.name.textContent = ch?.name || '';
-    if ((want?.url ?? null) !== s.url) want ? play(s, want) : stop(s);
+    if ((want?.url ?? null) !== s.url) {
+      if (want) play(s, want, count >= 4 ? Math.min(started++ * 100, 1000) : 0);
+      else stop(s);
+    } else if (s.hls?.config.maxBufferLength > 4) s.hls.config.maxBufferLength = bufFor(s); // reajustează la ecran complet / schimbare layout
   });
   document.body.classList.toggle('solo', solo !== null);
+  const touch = document.body.classList.contains('touch');
   $('hint').innerHTML = solo === null
-    ? '<kbd>OK</kbd>ecran complet<kbd>ține OK</kbd>schimbă canalul'
-    : '<kbd>▲▼</kbd>alt canal<kbd>OK</kbd>listă<kbd>Back</kbd>ieșire';
+    ? (touch ? '<kbd>1× tap</kbd>sunet<kbd>2× tap</kbd>ecran complet' : '<kbd>OK</kbd>ecran complet<kbd>ține OK</kbd>schimbă canalul<kbd>F</kbd>favorit')
+    : (touch ? '<kbd>◀ ▶</kbd>glisează pentru alt canal<kbd>2× tap</kbd>înapoi la grilă'
+             : '<kbd>▲▼</kbd>alt canal<kbd>OK</kbd>listă<kbd>Back</kbd>ieșire');
+  applyCaps();
+  paintFavs();
+  warmNeighbors();
 }
 document.addEventListener('visibilitychange', sync);
 
@@ -336,11 +578,11 @@ setInterval(() => {
 }, 1000);
 showTimer();
 
-// reverifică pe rând live-urile offline, în fundal
+// reverifică pe rând live-urile offline, în fundal: rar, și deloc în ecran complet sau cu Data Saver
 let probing = false, probeAt = 0, tick = 0;
 setInterval(() => {
   const list = channels.filter(c => bad.has(c.url));
-  if ((++tick % 5 && !isOpen()) || probing || !list.length || document.hidden || !navigator.onLine) return;
+  if ((++tick % 6 && !isOpen()) || probing || !list.length || document.hidden || !navigator.onLine || solo !== null || saver()) return;
   const url = list[probeAt++ % list.length].url;
   const v = document.createElement('video');
   v.muted = true;
@@ -358,7 +600,8 @@ setInterval(() => {
   };
   const limit = setTimeout(() => finish(false), 8000);
   if (window.Hls && Hls.isSupported()) {
-    hls = new Hls({ startLevel: 0, maxBufferLength: 2, maxBufferSize: 5e5 });
+    hls = new Hls({ lowLatencyMode: false, startLevel: 0, maxBufferLength: 1, maxBufferSize: 3e5, manifestLoadingMaxRetry: 0, levelLoadingMaxRetry: 0, fragLoadingMaxRetry: 0 });
+    hls.autoLevelCapping = 0;
     hls.on(Hls.Events.FRAG_BUFFERED, () => finish(true));
     hls.on(Hls.Events.ERROR, (_, d) => { if (d.fatal) finish(false); });
     hls.loadSource(url);
@@ -367,7 +610,7 @@ setInterval(() => {
     v.oncanplay = () => finish(true);
     v.src = url;
   }
-}, 3000);
+}, 5000);
 
 function select(i) {
   selected = i;
@@ -376,6 +619,7 @@ function select(i) {
     s.video.muted = !(sound && k === i);
     s.el.querySelector('.snd use').setAttribute('href', s.video.muted ? '#i-mute' : '#i-sound');
   });
+  applyCaps(); // calitatea mare se mută pe ecranul selectat
 }
 
 // ---------- Back / istoric ----------
@@ -408,6 +652,7 @@ function closeGallery() {
 
 function enterSolo(i) {
   if (!slots[i]) { select(i); return openGallery(); }
+  zoomReset();
   solo = i;
   sound = true;
   select(i);
@@ -422,12 +667,14 @@ function enterSolo(i) {
 
 function exitSolo() {
   if (solo === null) return;
+  zoomReset();
   solo = null;
   if (ownsFs && document.fullscreenElement) document.exitFullscreen().catch(() => {});
   ownsFs = false;
   sync();
   screens[selected]?.el.focus();
   syncHistory();
+  wake();
 }
 
 function back() {
@@ -443,17 +690,90 @@ document.addEventListener('fullscreenchange', () => {
   if (!document.fullscreenElement && ownsFs) { ownsFs = false; exitSolo(); }
 });
 
-// în ecran complet, sus/jos trece la următorul canal liber
-function zap(step) {
-  const n = channels.length;
-  if (!n) return;
-  const taken = onWall();
-  let j = channels.findIndex(c => key(c) === key(slots[solo]));
-  for (let t = 0; t < n; t++) {
-    j = (j + step + n) % n;
-    if (!taken.has(key(channels[j])) && !bad.has(channels[j].url)) { remember(channels[j]); assign(solo, channels[j]); return sync(); }
+// ---------- zoom prin ciupit (ecran complet, telefon) ----------
+const Z = { k: 1, x: 0, y: 0, hq: false }, MAXZ = 16;
+function zoomApply() {
+  const s = screens[solo], v = s?.video;
+  if (!v) return;
+  const mx = (Z.k - 1) * v.clientWidth / 2, my = (Z.k - 1) * v.clientHeight / 2;
+  Z.x = Math.max(-mx, Math.min(mx, Z.x));
+  Z.y = Math.max(-my, Math.min(my, Z.y));
+  v.style.transform = Z.k === 1 ? '' : `translate(${Z.x}px,${Z.y}px) scale(${Z.k})`;
+  const hq = Z.k > 1.5; // la zoom mare cere calitate maximă, nu doar cât încape în ecran
+  if (hq !== Z.hq) {
+    Z.hq = hq;
+    if (s.hls) {
+      s.hls.config.capLevelToPlayerSize = !hq;
+      if (hq) s.hls.capLevelController?.stopCapping?.(); else s.hls.capLevelController?.startCapping?.();
+    }
   }
 }
+function zoomReset() {
+  Z.k = 1; Z.x = Z.y = 0;
+  if (solo !== null && screens[solo]) zoomApply();
+  screens.forEach(s => s.video.style.transform = '');
+}
+const zOn = () => solo !== null && !isOpen();
+const zMid = t => ({ x: (t[0].clientX + t[1].clientX) / 2, y: (t[0].clientY + t[1].clientY) / 2 });
+const zDist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+const zRel = t => { // mijlocul degetelor față de centrul ecranului
+  const r = screens[solo].el.getBoundingClientRect(), m = zMid(t);
+  return { x: m.x - (r.left + r.width / 2), y: m.y - (r.top + r.height / 2) };
+};
+let pz = null, pan = null;
+$('wall').addEventListener('touchstart', e => {
+  if (!zOn()) return;
+  if (e.touches.length === 2) {
+    const c = zRel(e.touches);
+    pz = { d: zDist(e.touches), k: Z.k, ux: (c.x - Z.x) / Z.k, uy: (c.y - Z.y) / Z.k };
+    pan = null;
+  } else if (e.touches.length === 1) {
+    pz = null;
+    pan = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+  }
+}, { passive: true });
+$('wall').addEventListener('touchmove', e => {
+  if (!zOn()) return;
+  if (pz && e.touches.length === 2) {
+    const c = zRel(e.touches);
+    Z.k = Math.max(1, Math.min(MAXZ, pz.k * zDist(e.touches) / pz.d));
+    Z.x = c.x - pz.ux * Z.k;
+    Z.y = c.y - pz.uy * Z.k;
+    zoomApply();
+  } else if (pan && e.touches.length === 1 && Z.k > 1) {
+    const t = e.touches[0];
+    Z.x += t.clientX - pan.x;
+    Z.y += t.clientY - pan.y;
+    pan = { x: t.clientX, y: t.clientY };
+    zoomApply();
+  }
+}, { passive: true });
+const zEnd = e => {
+  if (!zOn()) return;
+  if (Z.k < 1.05) zoomReset();
+  pz = null;
+  pan = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+};
+$('wall').addEventListener('touchend', zEnd, { passive: true });
+$('wall').addEventListener('touchcancel', zEnd, { passive: true });
+
+// în ecran complet, sus/jos (sau swipe) trece la următorul canal liber; dacă e deja preîncărcat, apare instant
+function zap(step) {
+  const c = around(step, 1)[0];
+  if (!c) return;
+  zoomReset();
+  dir = step;
+  remember(c);
+  assign(solo, c);
+  const w = warm.get(c.url);
+  if (w && w.st.textContent !== 'offline' && !bad.has(c.url)) {
+    warm.delete(c.url);
+    adopt(solo, w);
+  }
+  sync();
+}
+
+let lastTap = { i: -1, t: 0 }; // pentru dublu tap
 
 function addScreen() {
   const i = screens.length;
@@ -461,14 +781,25 @@ function addScreen() {
   el.className = 'scr';
   el.tabIndex = 0;
   el.onfocus = () => { sound = true; select(i); };
-  el.innerHTML = '<video muted autoplay playsinline></video><div class="umd"><span class="name"></span><span class="st"></span><button class="snd" title="Sunet" tabindex="-1"><svg class="ic" aria-hidden="true"><use href="#i-mute"/></svg></button><button class="fs" title="Ecran complet" tabindex="-1"><svg class="ic" aria-hidden="true"><use href="#i-full"/></svg></button><button class="x" title="Alt canal" tabindex="-1"><svg class="ic" aria-hidden="true"><use href="#i-swap"/></svg></button></div>';
+  el.innerHTML = '<video muted autoplay playsinline></video><div class="umd"><span class="name"></span><span class="st"></span><button class="fav" title="Favorit" tabindex="-1"><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg></button><button class="snd" title="Sunet" tabindex="-1"><svg class="ic" aria-hidden="true"><use href="#i-mute"/></svg></button><button class="lst" title="Alege alt canal" tabindex="-1"><svg class="ic" aria-hidden="true"><use href="#i-grid"/></svg></button><button class="fs" title="Ecran complet" tabindex="-1"><svg class="ic" aria-hidden="true"><use href="#i-full"/></svg></button><button class="x" title="Canal la întâmplare" tabindex="-1"><svg class="ic" aria-hidden="true"><use href="#i-swap"/></svg></button></div>';
   $('wall').append(el);
   const q = c => el.querySelector(c);
   const s = { el, video: q('video'), name: q('.name'), st: q('.st'), hls: null, url: null, timer: 0 };
   screens.push(s);
   new MutationObserver(() => s.st.dataset.s = s.st.textContent).observe(s.st, { childList: true });
-  el.onclick = () => { select(i); openGallery(); };
+  // 1 tap = sunet pe streamul ăsta; 2 tap = ecran complet; 2 tap în ecran complet = înapoi la grilă
+  el.onclick = () => {
+    const now = Date.now();
+    const dbl = lastTap.i === i && now - lastTap.t < 350;
+    lastTap = { i, t: dbl ? 0 : now };
+    if (dbl) { if (solo === i) { Z.k > 1 ? zoomReset() : exitSolo(); } else enterSolo(i); return; }
+    if (solo === i) return;
+    sound = true;
+    select(i);
+  };
+  q('.fav').onclick = e => { e.stopPropagation(); toggleFav(slots[i]); };
   q('.snd').onclick = e => { e.stopPropagation(); sound = !(sound && selected === i); select(i); };
+  q('.lst').onclick = e => { e.stopPropagation(); select(i); openGallery(); };
   q('.fs').onclick = e => { e.stopPropagation(); solo === i ? exitSolo() : enterSolo(i); };
   q('.x').onclick = e => {
     e.stopPropagation();
@@ -500,35 +831,84 @@ function layout() {
 }
 
 // ---------- galerie ----------
+// previzualizările: maxim 3 pornesc odată, iar după ce apare imaginea se opresc din descărcat (cadru fix)
 const BATCH = 15;
+const PREVIEW_FRAME_MS = 0;    // 0 = previzualizările rulează continuu cât sunt vizibile (1500 = cadru fix după 1,5 s)
+const PREVIEW_PARALLEL = 12;  // câte pornesc simultan (cele vizibile pornesc aproape toate odată)
 let found = [], shown = 0;
 const inView = new Set();
+const queue = [];
+let loadingPrev = 0;
+
+function pumpPreviews() {
+  while (loadingPrev < PREVIEW_PARALLEL && queue.length) {
+    const card = queue.shift();
+    if (card.queued !== true || !card.isConnected) continue;
+    card.queued = false;
+    runPreview(card);
+  }
+}
+
+function donePreview(card) {
+  if (!card.counted) return;
+  card.counted = false;
+  loadingPrev--;
+  pumpPreviews();
+}
 
 function stopPreview(card) {
+  card.queued = false;
   clearTimeout(card.limit);
+  clearTimeout(card.freeze);
   card.hls?.destroy();
   card.hls = null;
   const v = card.querySelector('video');
   if (v?.getAttribute('src')) { v.removeAttribute('src'); v.load(); }
+  donePreview(card);
 }
 
 function startPreview(card) {
   const v = card.querySelector('video');
-  if (card.hls || v.getAttribute('src')) return;
+  if (card.hls || card.queued || v.getAttribute('src') || document.hidden || saver()) return;
+  card.queued = true;
+  queue.push(card);
+  pumpPreviews();
+}
+
+function runPreview(card) {
+  const v = card.querySelector('video');
+  const url = card.dataset.url;
+  card.counted = true;
+  loadingPrev++;
   v.muted = true;
   v.oncanplay = () => v.play().catch(() => {});
-  v.onplaying = () => { clearTimeout(card.limit); markGood(card.dataset.url); };
-  card.limit = setTimeout(() => markBad(card.dataset.url), 10000);
+  v.onplaying = () => {
+    clearTimeout(card.limit);
+    markGood(url);
+    if (!PREVIEW_FRAME_MS) return donePreview(card);
+    card.freeze = setTimeout(() => {      // cadrul rămâne pe ecran, descărcarea se oprește
+      v.pause();
+      card.hls?.stopLoad();
+      donePreview(card);
+    }, PREVIEW_FRAME_MS);
+  };
+  card.limit = setTimeout(() => { markBad(url); stopPreview(card); }, 10000);
   if (window.Hls && Hls.isSupported()) {
-    const hls = card.hls = new Hls({ startLevel: 0, maxBufferLength: 3, maxMaxBufferLength: 4, maxBufferSize: 1e6, backBufferLength: 0 });
-    hls.on(Hls.Events.MANIFEST_PARSED, () => { hls.autoLevelCapping = 0; v.play().catch(() => {}); });
-    hls.on(Hls.Events.ERROR, (_, d) => {
-      if (d.fatal) { markBad(card.dataset.url); hls.destroy(); }
+    const hls = card.hls = new Hls({
+      lowLatencyMode: false, startLevel: 0, startFragPrefetch: true,
+      capLevelToPlayerSize: true, ignoreDevicePixelRatio: true,
+      maxBufferLength: 2, maxMaxBufferLength: 3, maxBufferSize: 4e5, backBufferLength: 0,
+      manifestLoadingMaxRetry: 1, levelLoadingMaxRetry: 1, fragLoadingMaxRetry: 1
     });
-    hls.loadSource(card.dataset.url);
+    hls.autoLevelCapping = 0;
+    hls.on(Hls.Events.MANIFEST_PARSED, () => v.play().catch(() => {}));
+    hls.on(Hls.Events.ERROR, (_, d) => {
+      if (d.fatal) { markBad(url); stopPreview(card); }
+    });
+    hls.loadSource(url);
     hls.attachMedia(v);
   } else {
-    v.src = card.dataset.url;
+    v.src = url;
     v.play().catch(() => {});
   }
 }
@@ -549,8 +929,13 @@ function makeCard(c) {
   b.className = 'card';
   b.title = c.name;
   b.dataset.url = c.url;
-  b.innerHTML = '<video muted autoplay playsinline></video><span></span>';
-  b.querySelector('span').textContent = c.name;
+  b.ch = c;
+  b.innerHTML = '<video muted autoplay playsinline></video><span class="nm"></span><span class="fv" title="Favorit"></span>';
+  b.querySelector('.nm').textContent = c.name;
+  const fv = b.querySelector('.fv');
+  fv.textContent = isFav(c) ? '★' : '☆';
+  fv.classList.toggle('on', isFav(c));
+  fv.onclick = e => { e.stopPropagation(); toggleFav(c); };
   b.hidden = bad.has(c.url);
   b.onclick = () => {
     manualChoice();
@@ -574,32 +959,41 @@ function renderList() {
   visible.disconnect();
   more.disconnect();
   document.querySelectorAll('.card').forEach(stopPreview);
+  queue.length = 0;
   inView.clear();
   $('list').replaceChildren(end);
   $('recent').replaceChildren();
+  $('favs').replaceChildren();
+  $('favBox').hidden = true;
   shown = 0;
   if (!isOpen()) return;
   const taken = onWall();
   const byKey = new Map(channels.map(c => [key(c), c]));
   const last = recent.filter(c => !taken.has(key(c))).map(c => byKey.get(key(c)) || c);
   last.forEach(c => $('recent').append(makeCard(c)));
+  renderFavs();
   emptyNote();
   const term = $('q').value.toLowerCase();
   found = channels.filter(c => !taken.has(key(c)) && c.name.toLowerCase().includes(term));
   addBatch();
 }
 
-// rotița mouse-ului derulează Recently played pe orizontală
-$('recent').addEventListener('wheel', e => {
-  if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.preventDefault(); $('recent').scrollLeft += e.deltaY; }
-}, { passive: false });
+// rotița mouse-ului derulează rândurile orizontale (Favorite / Alese de tine)
+['recent', 'favs'].forEach(id => $(id).addEventListener('wheel', e => {
+  if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.preventDefault(); $(id).scrollLeft += e.deltaY; }
+}, { passive: false }));
+
+const head = document.querySelector('.head');
 
 function use(text, base) {
   channels = parseM3U(text, base);
   if (channels.length) { save('tvList', channels); fill(); sync(); }
+  else head.classList.add('open'); // pe telefon arată câmpul de link
   $('msg').textContent = channels.length ? channels.length + ' canale. Alege unul.' : 'Nu am găsit canale.';
   renderList();
 }
+
+const hash = t => { let h = 5381; for (let i = 0; i < t.length; i++) h = (h * 33 ^ t.charCodeAt(i)) | 0; return t.length + ':' + h; };
 
 $('load').onclick = async () => {
   const url = $('url').value.trim();
@@ -607,9 +1001,14 @@ $('load').onclick = async () => {
   save('tvUrl', url);
   $('msg').textContent = 'Descarc lista…';
   try {
-    const r = await fetch(url);
+    const r = await fetch(url, { cache: 'no-cache' }); // revalidare: dacă lista nu s-a schimbat, nu se retrimite
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const text = await r.text();
+    const sig = hash(text);
+    if (url === read('tvLoaded', '') && channels.length && sig === read('tvSig', '')) {
+      $('msg').textContent = channels.length + ' canale. Alege unul.'; // aceeași listă: nu se mai reface nimic
+      return;
+    }
     if (url !== read('tvLoaded', '') && parseM3U(text, r.url).length) {
       slots.length = 0;
       recent = [];
@@ -619,11 +1018,12 @@ $('load').onclick = async () => {
       save('tvBefore', null);
       save('tvLoaded', url);
     }
+    save('tvSig', sig);
     use(text, r.url);
     if (isOpen() && document.activeElement === document.body) document.querySelector('.card:not([hidden])')?.focus();
   } catch (e) {
     $('msg').textContent = 'Nu pot descărca lista (' + e.message + '). Încarc-o ca fișier.';
-    openGallery();
+    if (!channels.length) { head.classList.add('open'); openGallery(); } // cu lista salvată, eșecul nu mai deschide grila
   }
 };
 $('file').onchange = async e => { const f = e.target.files[0]; if (f) use(await f.text(), ''); };
@@ -633,6 +1033,13 @@ $('pickFile').onclick = () => $('file').click();
 $('toggle').onclick = openGallery;
 $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
 
+// butonul de opțiuni (link / fișier) apare doar în grila compactă
+const compact = matchMedia('(max-width:600px),(max-height:500px)');
+const syncOpts = () => { $('opts').hidden = !compact.matches; };
+compact.addEventListener?.('change', syncOpts);
+syncOpts();
+$('opts').onclick = () => head.classList.toggle('open');
+
 // ---------- inactivitate ----------
 let idleTimer, wasIdle = false;
 function wake() {
@@ -641,8 +1048,36 @@ function wake() {
   idleTimer = setTimeout(() => { if (!isOpen()) document.body.classList.add('idle'); }, 2500);
 }
 addEventListener('pointerdown', e => { wasIdle = e.pointerType === 'touch' && document.body.classList.contains('idle'); wake(); }, true);
-addEventListener('click', e => { if (wasIdle) { wasIdle = false; e.stopPropagation(); } }, true);
+// când controalele sunt ascunse, tapul nu apasă butoanele invizibile; tapul pe video merge normal (necesar pentru dublu tap)
+addEventListener('click', e => { if (wasIdle && e.target.closest('button')) e.stopPropagation(); wasIdle = false; }, true);
 addEventListener('pointermove', wake);
+
+// ---------- telefon: mod touch + swipe în ecran complet ----------
+addEventListener('touchstart', () => {
+  if (document.body.classList.contains('touch')) return;
+  document.body.classList.add('touch');
+  sync();
+}, { capture: true, passive: true });
+
+let sx = 0, sy = 0, sTime = 0, swiping = false;
+$('wall').addEventListener('touchstart', e => {
+  swiping = e.touches.length === 1 && solo !== null && !isOpen() && Z.k === 1;
+  if (!swiping) return;
+  sx = e.touches[0].clientX;
+  sy = e.touches[0].clientY;
+  sTime = Date.now();
+}, { passive: true });
+$('wall').addEventListener('touchend', e => {
+  if (!swiping) return;
+  swiping = false;
+  const t = e.changedTouches[0];
+  const dx = t.clientX - sx, dy = t.clientY - sy;
+  if (Date.now() - sTime > 700 || Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+  zap(dx < 0 ? 1 : -1); // stânga = următorul, dreapta = anteriorul
+  navigator.vibrate?.(12);
+  wake(); // arată numele noului canal 2,5 s
+}, { passive: true });
+$('wall').addEventListener('touchcancel', () => swiping = false, { passive: true });
 
 // ---------- telecomandă Android TV ----------
 const column = new Map(); // ultimul element focalizat pe fiecare zonă
@@ -652,7 +1087,7 @@ function rows() {
   const all = sel => [...document.querySelectorAll(sel)].filter(el => !el.hidden);
   if (isOpen()) {
     const cols = getComputedStyle($('list')).gridTemplateColumns.split(' ').length;
-    return [all('.head input, .head button'), all('#recent .card'), ...chunk(all('#list .card'), cols)].filter(r => r.length);
+    return [all('.head input, .head button'), all('#favs .card'), all('#recent .card'), ...chunk(all('#list .card'), cols)].filter(r => r.length);
   }
   const cols = getComputedStyle($('wall')).gridTemplateColumns.split(' ').length;
   return [...chunk(screens.map(s => s.el), cols), all('#bar button')];
@@ -671,8 +1106,8 @@ function move(dir) {
     const row = grid[r + (dir === 'ArrowDown' ? 1 : -1)];
     if (!row) return;
     const mid = el => { const b = el.getBoundingClientRect(); return b.x + b.width / 2; };
-    const saved = column.get($('recent'));
-    next = row[0].parentElement === $('recent') && row.includes(saved)
+    const saved = column.get(row[0].parentElement);
+    next = (row[0].parentElement === $('recent') || row[0].parentElement === $('favs')) && row.includes(saved)
       ? saved
       : row.reduce((a, b) => Math.abs(mid(b) - mid(cur)) < Math.abs(mid(a) - mid(cur)) ? b : a);
   }
@@ -714,6 +1149,10 @@ addEventListener('keydown', e => {
     const i = screens.findIndex(s => s.el === e.target);
     if (solo !== null) { select(i); return openGallery(); }
     okTimer = setTimeout(() => { okTimer = 0; select(i); openGallery(); }, 600);
+  } else if (e.key === 'f' && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    // F = favorit: pe cardul focalizat în listă, altfel pe ecranul selectat
+    const a = document.activeElement;
+    toggleFav(a?.matches?.('.card') ? a.ch : slots[selected]);
   } else if (e.key === 'ContextMenu') {
     e.preventDefault();
     openGallery();
@@ -740,10 +1179,12 @@ layout();
 // ---------- prima intrare ----------
 const DEFAULT_URL = 'https://fndjrfieitieqzafhyzz.supabase.co/storage/v1/object/public/bonga-playlist/playlist.m3u';
 
-function start() {
+// la pornire, cu lista deja salvată, streamurile pornesc imediat, iar lista se reîmprospătează abia după 5 s
+function start(defer) {
   $('url').value = read('tvUrl', '') || DEFAULT_URL;
   screens[0].el.focus();
-  $('load').click();
+  if (defer && channels.length) setTimeout(() => $('load').click(), 5000);
+  else $('load').click();
 }
 
 function dialog(title, text, buttons, input) {
@@ -794,7 +1235,7 @@ function confirmLink(url, step) {
   ]);
 }
 
-if (read('tvAsked', false)) start();
+if (read('tvAsked', false)) start(true);
 else askLink();
 wake();
 </script>
