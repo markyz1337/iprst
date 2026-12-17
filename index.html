@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Peretele TV</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#080a10;--panel:#121622;--glass:rgba(18,22,34,.78);--line:#ffffff17;--accent:#8aa6ff;--live:#ff5468}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html,body{height:100%;overflow:hidden;background:#000}
+body{color:#eef1fb;font:500 16px "Barlow Condensed",system-ui,sans-serif;letter-spacing:.2px}
+button,input{font:inherit;color:inherit;background:transparent;border:0;border-radius:99px}
+button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:34px;height:34px;padding:0 10px;cursor:pointer;transition:background .2s,box-shadow .2s,transform .2s}
+button:hover{background:#ffffff1c}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;box-shadow:0 0 14px #8aa6ff88}
+.ic{width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#wall{position:fixed;inset:0;display:grid;gap:4px;padding:4px}
+.scr{position:relative;min-width:0;min-height:0;background:radial-gradient(circle at 50% 40%,#161b2b,var(--bg));border-radius:10px;overflow:hidden}
+.scr.empty::after{content:"";position:absolute;inset:0;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23697399' stroke-width='1.5' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 8v8M8 12h8'/%3E%3C/svg%3E") center/48px no-repeat}
+.scr.solo{position:fixed;inset:0;z-index:2;border-radius:0}
+.scr:focus{outline:none}
+video{width:100%;height:100%;object-fit:contain;display:block}
+.umd{position:absolute;top:0;left:0;right:0;display:flex;gap:6px;align-items:center;padding:8px 8px 22px;white-space:nowrap;background:linear-gradient(#000b,transparent);transition:opacity .3s}
+.name{min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:700;font-size:17px}
+.st{margin-right:auto;font-size:12px;padding:1px 8px;border-radius:99px;background:var(--glass)}
+.st:empty{visibility:hidden}
+.st[data-s="LIVE"]{background:var(--live);font-weight:700}
+.umd button{min-width:28px;height:28px;padding:0;background:var(--glass)}
+.umd button:hover{background:#ffffff30}
+.umd .ic{width:15px;height:15px}
+.scr.sel:not(.solo)::before{content:"";position:absolute;inset:0;border:3px solid var(--accent);border-radius:10px;box-shadow:inset 0 0 18px #8aa6ff77;z-index:1;pointer-events:none;transition:opacity .3s}
+#bar{position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:3;display:flex;align-items:center;gap:4px;padding:5px;border-radius:99px;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(16px);box-shadow:0 10px 30px #0009;white-space:nowrap;max-width:96vw;overflow-x:auto;transition:opacity .3s}
+body.solo #bar{display:none}
+#layouts{display:flex;gap:2px;padding:2px;border-radius:99px;background:#ffffff0d}
+#layouts button{height:30px;min-width:30px;padding:0 6px}
+#layouts button.on{background:var(--accent);color:#0a0d18;font-weight:700}
+#hint{position:fixed;left:50%;bottom:68px;transform:translateX(-50%);z-index:3;font-size:14px;white-space:nowrap;background:var(--glass);border:1px solid var(--line);padding:4px 14px;border-radius:99px;transition:opacity .3s}
+kbd{font:700 12px "Barlow Condensed",sans-serif;background:#ffffff1f;border-radius:5px;padding:1px 6px;margin:0 4px 0 10px}
+kbd:first-child{margin-left:0}
+aside{position:fixed;inset:0;z-index:4;display:flex;flex-direction:column;background:linear-gradient(#141a2b,var(--bg) 260px)}
+body.nolist aside,body:not(.nolist) #hint{display:none}
+.head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px}
+.head input{flex:1;min-width:120px;height:38px;padding:0 16px;background:#ffffff10;border:1px solid var(--line)}
+#q{padding-left:40px;background:#ffffff10 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23aab2d0' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-4-4'/%3E%3C/svg%3E") 14px center/17px no-repeat}
+.head button{height:38px;background:#ffffff10;border:1px solid var(--line)}
+#msg{opacity:.6;font-size:13px;width:100%}
+h2{font-size:20px;font-weight:700;padding:0 14px 8px}
+#recentBox{flex:none;padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:10px}
+#none{padding:0 14px;font-size:14px;opacity:.6}
+#recent{display:flex;gap:10px;overflow-x:auto;padding:4px 12px;scrollbar-width:none}
+#recent .card{flex:0 0 calc((100% - 50px)/6)}
+#list{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:max-content;align-content:start;gap:10px;padding:4px 12px 16px}
+@media(max-width:900px){#list{grid-template-columns:repeat(3,minmax(0,1fr))}#recent .card{flex-basis:38%}}
+.card{display:block;position:relative;height:auto;min-width:0;padding:0;border-radius:12px;background:var(--panel);overflow:hidden}
+.card video{height:auto;aspect-ratio:16/9;object-fit:cover;pointer-events:none}
+.card:focus{transform:scale(1.04);z-index:1}
+.card:focus::after{content:"";position:absolute;inset:0;border:3px solid var(--accent);border-radius:12px}
+#list i{grid-column:1/-1;height:1px}
+.card span{position:absolute;left:0;right:0;bottom:0;padding:18px 10px 5px;background:linear-gradient(transparent,#000d);font-size:15px;text-align:left;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+body.idle,body.idle *{cursor:none}
+body.idle #bar,body.idle #hint,body.idle .umd,body.idle .scr::before{opacity:0;pointer-events:none}
+#setup{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:20px;background:radial-gradient(circle at 50% 30%,#1d2540,var(--bg))}
+.box{width:min(520px,100%);display:flex;flex-direction:column;gap:14px;padding:24px;border-radius:20px;background:var(--panel);border:1px solid var(--line);text-align:center}
+.box h2{padding:0;font-size:28px}
+.box p{opacity:.75;word-break:break-all}
+.box input{height:42px;padding:0 16px;background:#ffffff10;border:1px solid var(--line)}
+.box button{height:44px;background:#ffffff10;border:1px solid var(--line)}
+.box button.main{background:var(--accent);color:#0a0d18;font-weight:700}
+</style>
+</head>
+<body class="nolist">
+<svg hidden xmlns="http://www.w3.org/2000/svg"><symbol id="i-grid" viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></symbol><symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></symbol><symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></symbol><symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></symbol><symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM17 9a4 4 0 0 1 0 6"/></symbol><symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM17 9l5 6M22 9l-5 6"/></symbol><symbol id="i-swap" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4l2-2M20 20v-5h-5"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol><symbol id="i-load" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></symbol><symbol id="i-file" viewBox="0 0 24 24"><path d="M3 6h6l2 2h10v11H3z"/></symbol></svg>
+<main id="wall"></main>
+<div id="setup" hidden><div class="box"></div></div>
+<div id="hint"></div>
+<nav id="bar">
+  <span id="layouts"></span>
+  <button id="timer" title="Schimbare automată"><svg class="ic" aria-hidden="true"><use href="#i-timer"/></svg><b></b></button>
+  <button id="refresh" title="Schimbă toate canalele"><svg class="ic" aria-hidden="true"><use href="#i-swap"/></svg></button>
+  <button id="undo" title="Înapoi la canalele dinainte" hidden><svg class="ic" aria-hidden="true"><use href="#i-undo"/></svg></button>
+  <button id="toggle" title="Canale"><svg class="ic" aria-hidden="true"><use href="#i-grid"/></svg></button>
+  <button id="full" title="Ecran complet"><svg class="ic" aria-hidden="true"><use href="#i-full"/></svg></button>
+</nav>
+<aside>
+  <div class="head">
+    <input id="url" type="url" placeholder="Link playlist .m3u">
+    <button id="load"><svg class="ic" aria-hidden="true"><use href="#i-load"/></svg>Încarcă</button>
+    <button id="pickFile"><svg class="ic" aria-hidden="true"><use href="#i-file"/></svg>Fișier</button>
+    <input id="file" type="file" accept=".m3u,.m3u8" hidden>
+    <input id="q" type="search" placeholder="Caută…">
+    <button id="close" title="Închide"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+    <div id="msg"></div>
+  </div>
+  <section id="recentBox">
+    <h2>Alese de tine</h2>
+    <p id="none">Aici apar canalele alese de tine, după ce nu mai sunt pe ecran.</p>
+    <div id="recent"></div>
+  </section>
+  <div id="list"></div>
+</aside>
+
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.15/dist/hls.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+const COLS = { 1:1, 2:2, 4:2, 6:3, 9:3, 12:4, 16:4 };
+let channels = [], screens = [], selected = 0, sound = false, solo = null;
+let count = read('tvCount', 4);
+const slots = read('tvSlots', []);
+let recent = read('tvPicked', []);
+const used = new Set();
+
+// live-uri care nu au rulat: ținute minte și după repornire
+const bad = new Set(read('tvBad', []));
+const markBad = url => { if (navigator.onLine && !bad.has(url)) { bad.add(url); save('tvBad', [...bad]); paint(url); } };
+const markGood = url => { if (bad.delete(url)) { save('tvBad', [...bad]); paint(url); } };
+
+// ascunde sau readuce imediat cardurile din grilă
+function paint(url) {
+  document.querySelectorAll('.card').forEach(b => {
+    if (b.dataset.url !== url) return;
+    const off = bad.has(url);
+    if (off && b === document.activeElement) {
+      const near = [...b.parentElement.children].filter(x => x !== b && x.matches('.card:not([hidden])'));
+      (near.find(x => b.compareDocumentPosition(x) & 4) || near.pop() || $('q')).focus();
+    }
+    b.hidden = off;
+  });
+  emptyNote();
+}
+function emptyNote() {
+  $('none').hidden = !!document.querySelector('#recent .card:not([hidden])');
+}
+
+// un streamer = același nume (sau același link, dacă nu are nume)
+const key = c => c ? (c.name.trim().toLowerCase() || c.url) : null;
+const onWall = () => new Set(slots.slice(0, count).filter(Boolean).map(key));
+const isOpen = () => !document.body.classList.contains('nolist');
+
+function parseM3U(text, base) {
+  if (/#EXT-X-(STREAM-INF|TARGETDURATION)/.test(text))
+    return base ? [{ name: 'Stream', url: base }] : [];
+  const out = [], seen = new Set();
+  let name = '';
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (line.startsWith('#EXTINF')) {
+      name = line.replace(/"[^"]*"/g, '""').split(',').slice(1).join(',').trim();
+    } else if (line && !line.startsWith('#')) {
+      try {
+        const c = { name: name || 'Canal ' + (out.length + 1), url: new URL(line, base || undefined).href };
+        if (!seen.has(key(c))) { seen.add(key(c)); out.push(c); }
+      } catch {}
+      name = '';
+    }
+  }
+  return out;
+}
+
+function remember(c) {
+  if (!c) return;
+  recent = [c, ...recent.filter(r => key(r) !== key(c))].slice(0, 30);
+  save('tvPicked', recent);
+}
+
+// canal la întâmplare: liber, preferabil funcțional și nevăzut încă
+function pick(exclude) {
+  const taken = onWall();
+  let free = channels.filter(c => !taken.has(key(c)) && !exclude?.has(key(c)));
+  const ok = free.filter(c => !bad.has(c.url));
+  if (ok.length) free = ok;
+  let fresh = free.filter(c => !used.has(c.url));
+  if (!fresh.length) { free.forEach(c => used.delete(c.url)); fresh = free; }
+  return fresh[Math.floor(Math.random() * fresh.length)] || null;
+}
+
+function fill() {
+  for (let i = 0; i < count; i++) if (!slots[i]) slots[i] = pick();
+  save('tvSlots', slots);
+}
+
+function rotate() {
+  const old = onWall();
+  for (let i = 0; i < count; i++) {
+    const c = pick(old);
+    if (c) slots[i] = c;
+  }
+  save('tvSlots', slots);
+  sync();
+}
+
+// pune un canal pe un ecran și îl scoate de pe oricare altul
+function assign(i, c) {
+  slots.forEach((o, k) => { if (c && k !== i && key(o) === key(c)) slots[k] = null; });
+  slots[i] = c;
+  save('tvSlots', slots);
+}
+
+function stop(s) {
+  clearTimeout(s.timer);
+  s.hls?.destroy();
+  s.hls = null;
+  s.url = null;
+  s.video.removeAttribute('src');
+  s.video.load();
+  s.st.textContent = '';
+}
+
+function play(s, ch) {
+  stop(s);
+  used.add(ch.url);
+  s.url = ch.url;
+  s.ok = Date.now();
+  s.last = 0;
+  s.played = false;
+  s.st.textContent = 'conectare…';
+  if (window.Hls && Hls.isSupported()) {
+    let tries = 0;
+    const hls = s.hls = new Hls({ capLevelToPlayerSize: true, maxBufferLength: 10, maxMaxBufferLength: 15, maxBufferSize: 8e6, backBufferLength: 0 });
+    hls.on(Hls.Events.MANIFEST_PARSED, () => s.video.play().catch(() => {}));
+    hls.on(Hls.Events.FRAG_BUFFERED, () => tries = 0);
+    hls.on(Hls.Events.ERROR, (_, d) => {
+      if (!d.fatal) return;
+      if (++tries > 3) { markBad(ch.url); hls.destroy(); s.st.textContent = 'offline'; return; }
+      s.st.textContent = 'reîncerc…';
+      s.timer = setTimeout(() => {
+        if (d.type === Hls.ErrorTypes.MEDIA_ERROR) hls.recoverMediaError();
+        else { hls.loadSource(ch.url); hls.startLoad(); }
+      }, 2000 * tries);
+    });
+    hls.loadSource(ch.url);
+    hls.attachMedia(s.video);
+  } else {
+    s.video.src = ch.url;
+    s.video.play().catch(() => {});
+  }
+}
+
+// singurul loc care decide ce rulează
+function sync() {
+  const blocked = isOpen() || document.hidden || !$('setup').hidden;
+  screens.forEach((s, i) => {
+    const ch = slots[i];
+    const want = !blocked && (solo === null || solo === i) ? ch : null;
+    s.el.classList.toggle('empty', !ch);
+    s.el.classList.toggle('solo', solo === i);
+    s.name.textContent = ch?.name || '';
+    if ((want?.url ?? null) !== s.url) want ? play(s, want) : stop(s);
+  });
+  document.body.classList.toggle('solo', solo !== null);
+  $('hint').innerHTML = solo === null
+    ? '<kbd>OK</kbd>ecran complet<kbd>ține OK</kbd>schimbă canalul'
+    : '<kbd>▲▼</kbd>alt canal<kbd>OK</kbd>listă<kbd>Back</kbd>ieșire';
+}
+document.addEventListener('visibilitychange', sync);
+
+// 5 s dacă nu pornește deloc, 10 s dacă se blochează pe parcurs
+setInterval(() => {
+  screens.forEach((s, i) => {
+    if (!s.url) return;
+    const v = s.video;
+    const blocked = v.paused && v.readyState >= 3;
+    if (!navigator.onLine || blocked || v.currentTime !== s.last) {
+      if (v.currentTime > 0 && v.currentTime !== s.last) { s.played = true; markGood(s.url); }
+      s.last = v.currentTime;
+      s.ok = Date.now();
+      return;
+    }
+    if (Date.now() - s.ok < (s.played ? 10000 : 5000)) return;
+    markBad(s.url);
+    const c = pick();
+    if (!c) return;
+    slots[i] = c;
+    save('tvSlots', slots);
+    sync();
+  });
+}, 1000);
+
+// schimbarea automată a tuturor ecranelor, în același moment
+const TIMES = [0, 5, 10, 20, 30, 60, 180, 300, 600];
+let before = read('tvBefore', null); // ecranele de dinainte de cronometru
+let every = read('tvEvery', 0), left = every;
+function showTimer() {
+  const name = !every ? 'Oprit' : every < 60 ? every + ' s' : every / 60 + ' min';
+  const rest = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
+  $('timer').querySelector('b').textContent = name + (every ? ' (' + rest + ')' : '');
+  $('undo').hidden = !before;
+}
+// după o alegere din grilă, următoarea pornire salvează un punct nou
+let renew = read('tvRenew', false);
+function manualChoice() {
+  every = left = 0;
+  renew = true;
+  save('tvEvery', 0);
+  save('tvRenew', true);
+  showTimer();
+}
+$('refresh').onclick = () => {
+  rotate();
+  left = every;
+  showTimer();
+};
+$('undo').onclick = () => {
+  if (!before) return;
+  every = left = 0;
+  slots.splice(0, slots.length, ...before);
+  before = null;
+  save('tvEvery', 0);
+  save('tvBefore', null);
+  save('tvSlots', slots);
+  fill();
+  sync();
+  showTimer();
+  $('timer').focus();
+};
+$('timer').onclick = () => {
+  if (!before || renew) {
+    before = slots.slice();
+    renew = false;
+    save('tvBefore', before);
+    save('tvRenew', false);
+  }
+  every = TIMES[(TIMES.indexOf(every) + 1) % TIMES.length];
+  left = every;
+  save('tvEvery', every);
+  showTimer();
+};
+setInterval(() => {
+  // în listă sau pe ecran complet cronometrul se resetează
+  if (!every || isOpen() || solo !== null || document.hidden) left = every;
+  else if (--left <= 0) { rotate(); left = every; }
+  showTimer();
+}, 1000);
+showTimer();
+
+// reverifică pe rând live-urile offline, în fundal
+let probing = false, probeAt = 0, tick = 0;
+setInterval(() => {
+  const list = channels.filter(c => bad.has(c.url));
+  if ((++tick % 5 && !isOpen()) || probing || !list.length || document.hidden || !navigator.onLine) return;
+  const url = list[probeAt++ % list.length].url;
+  const v = document.createElement('video');
+  v.muted = true;
+  let hls, done = false;
+  probing = true;
+  const finish = ok => {
+    if (done) return;
+    done = true;
+    probing = false;
+    clearTimeout(limit);
+    if (ok) markGood(url);
+    hls?.destroy();
+    v.removeAttribute('src');
+    v.load();
+  };
+  const limit = setTimeout(() => finish(false), 8000);
+  if (window.Hls && Hls.isSupported()) {
+    hls = new Hls({ startLevel: 0, maxBufferLength: 2, maxBufferSize: 5e5 });
+    hls.on(Hls.Events.FRAG_BUFFERED, () => finish(true));
+    hls.on(Hls.Events.ERROR, (_, d) => { if (d.fatal) finish(false); });
+    hls.loadSource(url);
+    hls.attachMedia(v);
+  } else {
+    v.oncanplay = () => finish(true);
+    v.src = url;
+  }
+}, 3000);
+
+function select(i) {
+  selected = i;
+  screens.forEach((s, k) => {
+    s.el.classList.toggle('sel', k === i);
+    s.video.muted = !(sound && k === i);
+    s.el.querySelector('.snd use').setAttribute('href', s.video.muted ? '#i-mute' : '#i-sound');
+  });
+}
+
+// ---------- Back / istoric ----------
+let pushed = false, ignorePop = false, ownsFs = false;
+function syncHistory() {
+  const deep = isOpen() || solo !== null;
+  try {
+    if (deep && !pushed) { history.pushState({ tv: 1 }, ''); pushed = true; }
+    else if (!deep && pushed) { pushed = false; ignorePop = true; history.back(); }
+  } catch {}
+}
+
+function openGallery() {
+  if (isOpen()) return;
+  document.body.classList.remove('nolist', 'idle');
+  sync();
+  renderList();
+  syncHistory();
+  setTimeout(() => (document.querySelector('.card:not([hidden])') || $('url')).focus(), 80);
+}
+
+function closeGallery() {
+  if (!isOpen()) return;
+  document.body.classList.add('nolist');
+  renderList();
+  sync();
+  syncHistory();
+  screens[selected]?.el.focus();
+}
+
+function enterSolo(i) {
+  if (!slots[i]) { select(i); return openGallery(); }
+  solo = i;
+  sound = true;
+  select(i);
+  sync();
+  screens[i].el.focus();
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen?.()?.then(() => ownsFs = true).catch(() => {});
+  }
+  syncHistory();
+  wake();
+}
+
+function exitSolo() {
+  if (solo === null) return;
+  solo = null;
+  if (ownsFs && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  ownsFs = false;
+  sync();
+  screens[selected]?.el.focus();
+  syncHistory();
+}
+
+function back() {
+  if (isOpen()) { closeGallery(); if (solo !== null) screens[solo].el.focus(); }
+  else exitSolo();
+}
+addEventListener('popstate', () => {
+  if (ignorePop) { ignorePop = false; return; }
+  pushed = false;
+  back();
+});
+document.addEventListener('fullscreenchange', () => {
+  if (!document.fullscreenElement && ownsFs) { ownsFs = false; exitSolo(); }
+});
+
+// în ecran complet, sus/jos trece la următorul canal liber
+function zap(step) {
+  const n = channels.length;
+  if (!n) return;
+  const taken = onWall();
+  let j = channels.findIndex(c => key(c) === key(slots[solo]));
+  for (let t = 0; t < n; t++) {
+    j = (j + step + n) % n;
+    if (!taken.has(key(channels[j])) && !bad.has(channels[j].url)) { remember(channels[j]); assign(solo, channels[j]); return sync(); }
+  }
+}
+
+function addScreen() {
+  const i = screens.length;
+  const el = document.createElement('div');
+  el.className = 'scr';
+  el.tabIndex = 0;
+  el.onfocus = () => { sound = true; select(i); };
+  el.innerHTML = '<video muted autoplay playsinline></video><div class="umd"><span class="name"></span><span class="st"></span><button class="snd" title="Sunet" tabindex="-1"><svg class="ic" aria-hidden="true"><use href="#i-mute"/></svg></button><button class="fs" title="Ecran complet" tabindex="-1"><svg class="ic" aria-hidden="true"><use href="#i-full"/></svg></button><button class="x" title="Alt canal" tabindex="-1"><svg class="ic" aria-hidden="true"><use href="#i-swap"/></svg></button></div>';
+  $('wall').append(el);
+  const q = c => el.querySelector(c);
+  const s = { el, video: q('video'), name: q('.name'), st: q('.st'), hls: null, url: null, timer: 0 };
+  screens.push(s);
+  new MutationObserver(() => s.st.dataset.s = s.st.textContent).observe(s.st, { childList: true });
+  el.onclick = () => { select(i); openGallery(); };
+  q('.snd').onclick = e => { e.stopPropagation(); sound = !(sound && selected === i); select(i); };
+  q('.fs').onclick = e => { e.stopPropagation(); solo === i ? exitSolo() : enterSolo(i); };
+  q('.x').onclick = e => {
+    e.stopPropagation();
+    const c = pick();
+    if (c) { assign(i, c); sync(); }
+  };
+  s.video.onplaying = () => s.st.textContent = 'LIVE';
+  s.video.onwaiting = () => s.st.textContent = 'buffer…';
+}
+
+function layout() {
+  while (screens.length > count) { const s = screens.pop(); stop(s); s.el.remove(); }
+  while (screens.length < count) addScreen();
+  if (solo >= count) solo = null;
+  const seen = new Set();
+  for (let i = 0; i < count; i++) {
+    if (!slots[i]) continue;
+    if (seen.has(key(slots[i]))) slots[i] = null;
+    else seen.add(key(slots[i]));
+  }
+  fill();
+  let cols = COLS[count] || 2;
+  if (innerWidth < innerHeight) cols = count < 4 ? 1 : count < 12 ? 2 : 3;
+  $('wall').style.gridTemplateColumns = `repeat(${cols},minmax(0,1fr))`;
+  $('wall').style.gridTemplateRows = `repeat(${Math.ceil(count / cols)},minmax(0,1fr))`;
+  [...$('layouts').children].forEach(b => b.classList.toggle('on', +b.textContent === count));
+  select(Math.min(selected, count - 1));
+  sync();
+}
+
+// ---------- galerie ----------
+const BATCH = 15;
+let found = [], shown = 0;
+const inView = new Set();
+
+function stopPreview(card) {
+  clearTimeout(card.limit);
+  card.hls?.destroy();
+  card.hls = null;
+  const v = card.querySelector('video');
+  if (v?.getAttribute('src')) { v.removeAttribute('src'); v.load(); }
+}
+
+function startPreview(card) {
+  const v = card.querySelector('video');
+  if (card.hls || v.getAttribute('src')) return;
+  v.muted = true;
+  v.oncanplay = () => v.play().catch(() => {});
+  v.onplaying = () => { clearTimeout(card.limit); markGood(card.dataset.url); };
+  card.limit = setTimeout(() => markBad(card.dataset.url), 10000);
+  if (window.Hls && Hls.isSupported()) {
+    const hls = card.hls = new Hls({ startLevel: 0, maxBufferLength: 3, maxMaxBufferLength: 4, maxBufferSize: 1e6, backBufferLength: 0 });
+    hls.on(Hls.Events.MANIFEST_PARSED, () => { hls.autoLevelCapping = 0; v.play().catch(() => {}); });
+    hls.on(Hls.Events.ERROR, (_, d) => {
+      if (d.fatal) { markBad(card.dataset.url); hls.destroy(); }
+    });
+    hls.loadSource(card.dataset.url);
+    hls.attachMedia(v);
+  } else {
+    v.src = card.dataset.url;
+    v.play().catch(() => {});
+  }
+}
+
+const visible = new IntersectionObserver(es => {
+  es.forEach(e => {
+    if (e.isIntersecting) inView.add(e.target);
+    else { inView.delete(e.target); stopPreview(e.target); }
+  });
+  inView.forEach(startPreview);
+}, { threshold: 0.3 });
+
+const more = new IntersectionObserver(es => { if (es[0].isIntersecting) addBatch(); }, { root: $('list'), rootMargin: '200px' });
+const end = document.createElement('i');
+
+function makeCard(c) {
+  const b = document.createElement('button');
+  b.className = 'card';
+  b.title = c.name;
+  b.dataset.url = c.url;
+  b.innerHTML = '<video muted autoplay playsinline></video><span></span>';
+  b.querySelector('span').textContent = c.name;
+  b.hidden = bad.has(c.url);
+  b.onclick = () => {
+    manualChoice();
+    remember(c);
+    assign(selected, c);
+    closeGallery();
+  };
+  visible.observe(b);
+  return b;
+}
+
+function addBatch() {
+  if (shown >= found.length) return;
+  for (const c of found.slice(shown, shown + BATCH)) $('list').insertBefore(makeCard(c), end);
+  shown += BATCH;
+  more.unobserve(end);
+  more.observe(end);
+}
+
+function renderList() {
+  visible.disconnect();
+  more.disconnect();
+  document.querySelectorAll('.card').forEach(stopPreview);
+  inView.clear();
+  $('list').replaceChildren(end);
+  $('recent').replaceChildren();
+  shown = 0;
+  if (!isOpen()) return;
+  const taken = onWall();
+  const byKey = new Map(channels.map(c => [key(c), c]));
+  const last = recent.filter(c => !taken.has(key(c))).map(c => byKey.get(key(c)) || c);
+  last.forEach(c => $('recent').append(makeCard(c)));
+  emptyNote();
+  const term = $('q').value.toLowerCase();
+  found = channels.filter(c => !taken.has(key(c)) && c.name.toLowerCase().includes(term));
+  addBatch();
+}
+
+// rotița mouse-ului derulează Recently played pe orizontală
+$('recent').addEventListener('wheel', e => {
+  if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.preventDefault(); $('recent').scrollLeft += e.deltaY; }
+}, { passive: false });
+
+function use(text, base) {
+  channels = parseM3U(text, base);
+  if (channels.length) { save('tvList', channels); fill(); sync(); }
+  $('msg').textContent = channels.length ? channels.length + ' canale. Alege unul.' : 'Nu am găsit canale.';
+  renderList();
+}
+
+$('load').onclick = async () => {
+  const url = $('url').value.trim();
+  if (!url) return;
+  save('tvUrl', url);
+  $('msg').textContent = 'Descarc lista…';
+  try {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const text = await r.text();
+    if (url !== read('tvLoaded', '') && parseM3U(text, r.url).length) {
+      slots.length = 0;
+      recent = [];
+      before = null;
+      used.clear();
+      save('tvPicked', recent);
+      save('tvBefore', null);
+      save('tvLoaded', url);
+    }
+    use(text, r.url);
+    if (isOpen() && document.activeElement === document.body) document.querySelector('.card:not([hidden])')?.focus();
+  } catch (e) {
+    $('msg').textContent = 'Nu pot descărca lista (' + e.message + '). Încarc-o ca fișier.';
+    openGallery();
+  }
+};
+$('file').onchange = async e => { const f = e.target.files[0]; if (f) use(await f.text(), ''); };
+$('q').oninput = renderList;
+$('close').onclick = closeGallery;
+$('pickFile').onclick = () => $('file').click();
+$('toggle').onclick = openGallery;
+$('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
+
+// ---------- inactivitate ----------
+let idleTimer, wasIdle = false;
+function wake() {
+  document.body.classList.remove('idle');
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(() => { if (!isOpen()) document.body.classList.add('idle'); }, 2500);
+}
+addEventListener('pointerdown', e => { wasIdle = e.pointerType === 'touch' && document.body.classList.contains('idle'); wake(); }, true);
+addEventListener('click', e => { if (wasIdle) { wasIdle = false; e.stopPropagation(); } }, true);
+addEventListener('pointermove', wake);
+
+// ---------- telecomandă Android TV ----------
+const column = new Map(); // ultimul element focalizat pe fiecare zonă
+
+function rows() {
+  const chunk = (a, n) => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, i * n + n));
+  const all = sel => [...document.querySelectorAll(sel)].filter(el => !el.hidden);
+  if (isOpen()) {
+    const cols = getComputedStyle($('list')).gridTemplateColumns.split(' ').length;
+    return [all('.head input, .head button'), all('#recent .card'), ...chunk(all('#list .card'), cols)].filter(r => r.length);
+  }
+  const cols = getComputedStyle($('wall')).gridTemplateColumns.split(' ').length;
+  return [...chunk(screens.map(s => s.el), cols), all('#bar button')];
+}
+
+function move(dir) {
+  const grid = rows();
+  const cur = document.activeElement;
+  let r = grid.findIndex(row => row.includes(cur));
+  if (r < 0) return (isOpen() ? document.querySelector('.card:not([hidden])') || $('url') : screens[selected].el).focus();
+  let c = grid[r].indexOf(cur), next;
+  if (dir === 'ArrowLeft') next = grid[r][c - 1];
+  else if (dir === 'ArrowRight') next = grid[r][c + 1];
+  else {
+    column.set(cur.parentElement, cur);
+    const row = grid[r + (dir === 'ArrowDown' ? 1 : -1)];
+    if (!row) return;
+    const mid = el => { const b = el.getBoundingClientRect(); return b.x + b.width / 2; };
+    const saved = column.get($('recent'));
+    next = row[0].parentElement === $('recent') && row.includes(saved)
+      ? saved
+      : row.reduce((a, b) => Math.abs(mid(b) - mid(cur)) < Math.abs(mid(a) - mid(cur)) ? b : a);
+  }
+  if (!next) return;
+  next.focus();
+  next.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  if (next.parentElement === $('list') && found.length - [...$('list').children].indexOf(next) < BATCH) addBatch();
+}
+
+let okTimer = 0;
+addEventListener('keydown', e => {
+  wake();
+  const typing = e.target.matches('input[type=url], input[type=search]');
+  if (e.key === 'Enter' && e.repeat) return e.preventDefault();
+  if (!$('setup').hidden) {
+    const items = [...document.querySelectorAll('#setup input, #setup button')];
+    const step = { ArrowUp: -1, ArrowDown: 1 }[e.key];
+    if (step) {
+      e.preventDefault();
+      items[(items.indexOf(document.activeElement) + step + items.length) % items.length].focus();
+    } else if (['Escape', 'GoBack', 'BrowserBack'].includes(e.key)) {
+      e.preventDefault();
+      askLink();
+    }
+    return;
+  }
+  if (['Escape', 'GoBack', 'BrowserBack'].includes(e.key) || (e.key === 'Backspace' && !typing)) {
+    e.preventDefault();
+    back();
+  } else if (e.key.startsWith('Arrow')) {
+    if (typing && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) return;
+    e.preventDefault();
+    if (!isOpen() && solo !== null) {
+      if (e.key === 'ArrowUp') zap(-1);
+      if (e.key === 'ArrowDown') zap(1);
+    } else move(e.key);
+  } else if (e.key === 'Enter' && e.target.matches('.scr')) {
+    e.preventDefault();
+    const i = screens.findIndex(s => s.el === e.target);
+    if (solo !== null) { select(i); return openGallery(); }
+    okTimer = setTimeout(() => { okTimer = 0; select(i); openGallery(); }, 600);
+  } else if (e.key === 'ContextMenu') {
+    e.preventDefault();
+    openGallery();
+  } else if (e.key === 'Enter' && e.target.id === 'url') {
+    $('load').click();
+  }
+});
+addEventListener('keyup', e => {
+  if (e.key !== 'Enter' || !okTimer) return;
+  clearTimeout(okTimer);
+  okTimer = 0;
+  enterSolo(selected);
+});
+
+Object.keys(COLS).forEach(n => {
+  const b = document.createElement('button');
+  b.textContent = n;
+  b.onclick = () => { count = +n; save('tvCount', count); layout(); };
+  $('layouts').append(b);
+});
+addEventListener('resize', layout);
+channels = read('tvList', []);
+layout();
+// ---------- prima intrare ----------
+const DEFAULT_URL = 'https://fndjrfieitieqzafhyzz.supabase.co/storage/v1/object/public/bonga-playlist/playlist.m3u';
+
+function start() {
+  $('url').value = read('tvUrl', '') || DEFAULT_URL;
+  screens[0].el.focus();
+  $('load').click();
+}
+
+function dialog(title, text, buttons, input) {
+  const box = document.querySelector('#setup .box');
+  const h = document.createElement('h2'), p = document.createElement('p');
+  h.textContent = title;
+  p.textContent = text;
+  box.replaceChildren(h, p, ...(input ? [input] : []));
+  buttons.forEach(([label, action], i) => {
+    const b = document.createElement('button');
+    b.textContent = label;
+    if (!i) b.className = 'main';
+    b.onclick = action;
+    box.append(b);
+  });
+  $('setup').hidden = false;
+  setTimeout(() => (input || box.querySelector('button')).focus(), 50);
+}
+
+function askLink() {
+  dialog('Ce listă folosești?', DEFAULT_URL, [
+    ['Folosesc acest link', () => confirmLink(DEFAULT_URL, 1)],
+    ['Alt link', otherLink]
+  ]);
+}
+
+function otherLink() {
+  const input = document.createElement('input');
+  input.type = 'url';
+  input.placeholder = 'https://…/playlist.m3u';
+  dialog('Alt link', 'Scrie linkul playlistului.', [
+    ['Continuă', () => input.value.trim() && input.checkValidity() ? confirmLink(input.value.trim(), 1) : input.focus()],
+    ['Înapoi', askLink]
+  ], input);
+}
+
+function confirmLink(url, step) {
+  dialog(step === 1 ? 'Ești sigur?' : 'Sigur sigur?', url, [
+    [step === 1 ? 'Da' : 'Da, confirm', () => {
+      if (step === 1) return confirmLink(url, 2);
+      save('tvUrl', url);
+      save('tvAsked', true);
+      $('setup').hidden = true;
+      sync();
+      start();
+    }],
+    ['Nu, înapoi', askLink]
+  ]);
+}
+
+if (read('tvAsked', false)) start();
+else askLink();
+wake();
+</script>
+</body>
+</html>
