@@ -66,7 +66,10 @@ body.nolist aside,body:not(.nolist) #hint{display:none}
 .head button{height:38px;background:#ffffff10;border:1px solid var(--line)}
 #msg{opacity:.6;font-size:13px;width:100%}
 h2{font-size:20px;font-weight:700;padding:0 14px 8px}
-#recentBox,#favBox{flex:none;padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:10px}
+#topBox{flex:none;padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:10px}
+.seg{display:flex;gap:2px;width:min(320px,calc(100% - 24px));margin:0 12px 8px;padding:3px;border-radius:99px;background:#ffffff10;border:1px solid var(--line)}
+.seg button{flex:1 1 0;height:32px;padding:0 10px;font-weight:700;font-size:15px;opacity:.75}
+.seg button.on{background:var(--accent);color:#0a0d18;opacity:1}
 #none{padding:0 14px;font-size:14px;opacity:.6}
 #recent,#favs{display:flex;gap:10px;overflow-x:auto;padding:4px 12px;scrollbar-width:none}
 #recent .card,#favs .card{flex:0 0 calc((100% - 50px)/6)}
@@ -124,9 +127,9 @@ body.touch .scr.solo .st{font-size:12px;padding:1px 8px}
   .head:not(.open) .adv,.head:not(.open) #msg{display:none}
   #msg{order:9}
   h2{font-size:13px;padding:0 12px 4px;opacity:.8;letter-spacing:.6px;text-transform:uppercase}
-  #recentBox,#favBox{padding-bottom:8px;margin-bottom:8px}
-  #recentBox:not(:has(#recent .card:not([hidden]))){display:none}
-  #favBox:not(:has(#favs .card:not([hidden]))){display:none}
+  #topBox{padding-bottom:8px;margin-bottom:8px}
+  .seg{width:min(320px,calc(100% - 20px));margin:0 10px 8px}
+  .seg button{height:34px}
   #recent,#favs{gap:8px;padding:0 10px}
   #recent .card,#favs .card{flex:0 0 116px;border-radius:10px}
   .card .nm{font-size:12px;padding:12px 6px 3px}
@@ -167,13 +170,13 @@ body.touch .scr.solo .st{font-size:12px;padding:1px 8px}
     <button id="opts" title="Listă / opțiuni" hidden><svg class="ic" aria-hidden="true"><use href="#i-opt"/></svg></button>
     <div id="msg"></div>
   </div>
-  <section id="favBox" hidden>
-    <h2>Favorite</h2>
+  <section id="topBox">
+    <div class="seg">
+      <button id="tabFav" type="button">★ Favorite</button>
+      <button id="tabRec" type="button">Recente</button>
+    </div>
+    <p id="none"></p>
     <div id="favs"></div>
-  </section>
-  <section id="recentBox">
-    <h2>Alese de tine</h2>
-    <p id="none">Aici apar canalele alese de tine, după ce nu mai sunt pe ecran.</p>
     <div id="recent"></div>
   </section>
   <div id="list"></div>
@@ -190,6 +193,7 @@ let count = read('tvCount', 4);
 const slots = read('tvSlots', []);
 let recent = read('tvPicked', []);
 let favs = read('tvFavs', []);
+let tab = read('tvTab', 'rec'); // ce arată rândul de sus din galerie: 'fav' sau 'rec'
 const used = new Set();
 const saver = () => !!navigator.connection?.saveData; // Data Saver pornit pe telefon
 
@@ -212,8 +216,25 @@ function paint(url) {
   emptyNote();
 }
 function emptyNote() {
-  $('none').hidden = !!document.querySelector('#recent .card:not([hidden])');
+  const box = $(tab === 'fav' ? 'favs' : 'recent');
+  $('none').hidden = !!box.querySelector('.card:not([hidden])');
 }
+// un singur rând sus, cu două jumătăți: Favorite / Recente
+function showTab(t) {
+  tab = t;
+  save('tvTab', t);
+  $('favs').hidden = t !== 'fav';
+  $('recent').hidden = t !== 'rec';
+  $('tabFav').classList.toggle('on', t === 'fav');
+  $('tabRec').classList.toggle('on', t === 'rec');
+  $('none').textContent = t === 'fav'
+    ? 'Apasă ★ pe un canal ca să-l adaugi aici.'
+    : 'Aici apar canalele alese de tine, după ce nu mai sunt pe ecran.';
+  emptyNote();
+}
+$('tabFav').onclick = () => showTab('fav');
+$('tabRec').onclick = () => showTab('rec');
+showTab(tab);
 
 // un streamer = același nume (sau același link, dacă nu are nume)
 const key = c => c ? (c.name.trim().toLowerCase() || c.url) : null;
@@ -245,7 +266,7 @@ function renderFavs() {
     const taken = onWall();
     favs.filter(c => !taken.has(key(c))).forEach(c => box.append(makeCard(c)));
   }
-  $('favBox').hidden = !box.children.length;
+  emptyNote();
 }
 
 function parseM3U(text, base) {
@@ -964,7 +985,6 @@ function renderList() {
   $('list').replaceChildren(end);
   $('recent').replaceChildren();
   $('favs').replaceChildren();
-  $('favBox').hidden = true;
   shown = 0;
   if (!isOpen()) return;
   const taken = onWall();
@@ -1087,7 +1107,7 @@ function rows() {
   const all = sel => [...document.querySelectorAll(sel)].filter(el => !el.hidden);
   if (isOpen()) {
     const cols = getComputedStyle($('list')).gridTemplateColumns.split(' ').length;
-    return [all('.head input, .head button'), all('#favs .card'), all('#recent .card'), ...chunk(all('#list .card'), cols)].filter(r => r.length);
+    return [all('.head input, .head button'), all('#topBox .seg button'), all(tab === 'fav' ? '#favs .card' : '#recent .card'), ...chunk(all('#list .card'), cols)].filter(r => r.length);
   }
   const cols = getComputedStyle($('wall')).gridTemplateColumns.split(' ').length;
   return [...chunk(screens.map(s => s.el), cols), all('#bar button')];
