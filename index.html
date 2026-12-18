@@ -167,6 +167,9 @@ body.touch .scr.solo .st{font-size:12px;padding:1px 8px}
 .scr:not(.solo) .umd .ic{width:calc(var(--b,26px)*.55);height:calc(var(--b,26px)*.55)}
 #wall.tiny .scr:not(.solo) .st{display:none}
 #wall.tiny .scr:not(.solo) .name{font-size:11px}
+
+/* PWA iOS: înălțime reală a ecranului, setată din JS */
+html,body,#wall,aside,#setup,.scr.solo{height:var(--H,100%)!important;bottom:auto!important}
 </style>
 </head>
 <body class="nolist">
@@ -215,6 +218,17 @@ body.touch .scr.solo .st{font-size:12px;padding:1px 8px}
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.15/dist/hls.min.js"></script>
 <script>
 const $ = id => document.getElementById(id);
+
+// PWA pe iOS: fereastra poate fi mai scurtă decât ecranul, deci folosim înălțimea reală
+function fitH() {
+  const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  const long = Math.max(screen.width, screen.height), short = Math.min(screen.width, screen.height);
+  const full = innerWidth > innerHeight ? short : long;
+  document.documentElement.style.setProperty('--H', (standalone && full > innerHeight ? full : innerHeight) + 'px');
+}
+fitH();
+addEventListener('resize', fitH);
+addEventListener('orientationchange', () => setTimeout(fitH, 200));
 const IC = n => `<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
