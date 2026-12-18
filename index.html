@@ -29,14 +29,14 @@ try {
 :root{color-scheme:dark;--bg:#080a10;--panel:#121622;--glass:rgba(18,22,34,.78);--line:#ffffff17;--accent:#8aa6ff;--live:#ff5468}
 *{box-sizing:border-box;margin:0;padding:0}
 [hidden]{display:none!important}
-html,body{height:100%;overflow:hidden;background:#000}
+html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;background:#000}
 body{color:#eef1fb;font:500 16px "Barlow Condensed",system-ui,sans-serif;letter-spacing:.2px}
 button,input{font:inherit;color:inherit;background:transparent;border:0;border-radius:99px}
 button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:34px;height:34px;padding:0 10px;cursor:pointer;transition:background .2s,box-shadow .2s,transform .2s}
 button:hover{background:#ffffff1c}
 button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;box-shadow:0 0 14px #8aa6ff88}
 .ic{width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-#wall{position:fixed;inset:0;display:grid;gap:4px;padding:4px}
+#wall{position:fixed;inset:0;display:grid;gap:4px;padding:calc(4px + env(safe-area-inset-top)) calc(4px + env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) calc(4px + env(safe-area-inset-left))}
 .scr{position:relative;min-width:0;min-height:0;background:radial-gradient(circle at 50% 40%,#161b2b,var(--bg));border-radius:10px;overflow:hidden}
 .scr.empty::after{content:"";position:absolute;inset:0;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23697399' stroke-width='1.5' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 8v8M8 12h8'/%3E%3C/svg%3E") center/48px no-repeat}
 .scr.solo{position:fixed;inset:0;z-index:2;border-radius:0}
@@ -908,23 +908,27 @@ function layout() {
     else seen.add(key(slots[i]));
   }
   fill();
+  // spațiul real disponibil, fără zonele nesigure (Dynamic Island, bara de jos)
+  const wall = $('wall'), cs = getComputedStyle(wall);
+  const W = wall.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  const H = wall.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
   // alege numărul de coloane care dă cel mai mare video 16:9 (fără spații goale sus/jos)
   let cols = 1, best = 0;
   for (let c = 1; c <= count; c++) {
     const r = Math.ceil(count / c);
-    const cw = (innerWidth - 8 - 4 * (c - 1)) / c;
-    const ch = (innerHeight - 8 - 4 * (r - 1)) / r;
+    const cw = (W - 4 * (c - 1)) / c;
+    const ch = (H - 4 * (r - 1)) / r;
     const w = Math.min(cw, ch * 16 / 9);
     const area = w * w * 9 / 16;
     if (area > best * 1.01) { best = area; cols = c; } // la egalitate, mai puține coloane
   }
-  $('wall').style.gridTemplateColumns = `repeat(${cols},minmax(0,1fr))`;
-  $('wall').style.gridTemplateRows = `repeat(${Math.ceil(count / cols)},minmax(0,1fr))`;
+  wall.style.gridTemplateColumns = `repeat(${cols},minmax(0,1fr))`;
+  wall.style.gridTemplateRows = `repeat(${Math.ceil(count / cols)},minmax(0,1fr))`;
   // mărimea butoanelor se calculează după lățimea unui card, ca să încapă toate cele 5
-  const cellW = (innerWidth - 8 - 4 * (cols - 1)) / cols;
+  const cellW = (W - 4 * (cols - 1)) / cols;
   const b = Math.max(14, Math.min(26, Math.floor((cellW - 8 - 18) / 5)));
-  $('wall').style.setProperty('--b', b + 'px');
-  $('wall').classList.toggle('tiny', b < 24);
+  wall.style.setProperty('--b', b + 'px');
+  wall.classList.toggle('tiny', b < 24);
   [...$('layouts').children].forEach(b => b.classList.toggle('on', +b.textContent === count));
   $('layBtn').querySelector('b').textContent = count;
   select(Math.min(selected, count - 1));
