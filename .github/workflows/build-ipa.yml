@@ -6,22 +6,24 @@ on:
 jobs:
   build:
     runs-on: macos-latest
-    defaults:
-      run:
-        working-directory: PereteleTV-iOS
     steps:
       - uses: actions/checkout@v4
+      - name: Unzip project
+        run: unzip -q ./*.zip
       - name: Install XcodeGen
         run: brew install xcodegen
       - name: Generate Xcode project
+        working-directory: PereteleTV-iOS
         run: xcodegen generate
       - name: Build (unsigned)
+        working-directory: PereteleTV-iOS
         run: |
           xcodebuild -project PereteleTV.xcodeproj -scheme PereteleTV \
             -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
       - name: Package IPA
+        working-directory: PereteleTV-iOS
         run: |
           mkdir -p Payload
           cp -R build/Build/Products/Release-iphoneos/PereteleTV.app Payload/
