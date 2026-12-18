@@ -3,6 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#000000">
 <title>Peretele TV</title>
 <script>
 // conectează din timp serverele streamurilor salvate, înainte să se descarce hls.js
@@ -49,11 +53,20 @@ video{width:100%;height:100%;object-fit:contain;display:block}
 .umd .ic{width:14px;height:14px}
 .umd .fav.on .ic{fill:#ffd24a;stroke:#ffd24a}
 .scr.sel:not(.solo)::before{content:"";position:absolute;inset:0;border:3px solid var(--accent);border-radius:10px;box-shadow:inset 0 0 18px #8aa6ff77;z-index:1;pointer-events:none;transition:opacity .3s}
-#bar{position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:3;display:flex;align-items:center;gap:4px;padding:5px;border-radius:99px;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(16px);box-shadow:0 10px 30px #0009;white-space:nowrap;max-width:96vw;overflow-x:auto;transition:opacity .3s}
+#bar{position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:3;display:flex;align-items:center;gap:6px;white-space:nowrap;max-width:calc(100vw - 16px);transition:opacity .3s}
 body.solo #bar{display:none}
-#layouts{display:flex;gap:2px;padding:2px;border-radius:99px;background:#ffffff0d}
-#layouts button{height:30px;min-width:30px;padding:0 6px}
-#layouts button.on{background:var(--accent);color:#0a0d18;font-weight:700}
+#bar>button,#bar .pill{position:relative;border-radius:99px;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(16px);box-shadow:0 6px 20px #0008}
+#bar .pill{display:flex}
+#bar .pill>button{background:transparent}
+#bar button:hover{background:#ffffff1c}
+#bar b{font-weight:700;font-size:15px}
+#bar b:empty{display:none}
+#timer.act{color:var(--accent)}
+#bar .pill.open>button{background:var(--accent);color:#0a0d18}
+#bar .pop{position:absolute;bottom:calc(100% + 8px);left:0;display:none;grid-template-columns:repeat(2,1fr);gap:2px;padding:4px;border-radius:18px;background:rgba(18,22,34,.94);border:1px solid var(--line);backdrop-filter:blur(16px);box-shadow:0 10px 30px #0009}
+#bar .pill.open .pop{display:grid}
+#bar .pop button{height:36px;min-width:60px;padding:0 12px;background:transparent}
+#bar .pop button.on{background:var(--accent);color:#0a0d18;font-weight:700}
 #hint{position:fixed;left:50%;bottom:68px;transform:translateX(-50%);z-index:3;font-size:14px;white-space:nowrap;background:var(--glass);border:1px solid var(--line);padding:4px 14px;border-radius:99px;transition:opacity .3s}
 #hint:empty{display:none}
 kbd{font:700 12px "Barlow Condensed",sans-serif;background:#ffffff1f;border-radius:5px;padding:1px 6px;margin:0 4px 0 10px}
@@ -87,7 +100,7 @@ h2{font-size:20px;font-weight:700;padding:0 14px 8px}
 .fv .ic{width:16px;height:16px}
 .fv.on .ic{fill:#ffd24a;stroke:#ffd24a}
 .card .nm{position:absolute;left:0;right:0;bottom:0;padding:18px 10px 5px;background:linear-gradient(transparent,#000d);font-size:15px;text-align:left;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-body.idle,body.idle *{cursor:none}
+body.idle:not(.touch),body.idle:not(.touch) *{cursor:none}
 body.idle #bar,body.idle #hint,body.idle .umd,body.idle .scr::before{opacity:0;pointer-events:none}
 #setup{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:20px;background:radial-gradient(circle at 50% 30%,#1d2540,var(--bg))}
 .box{width:min(520px,100%);display:flex;flex-direction:column;gap:14px;padding:24px;border-radius:20px;background:var(--panel);border:1px solid var(--line);text-align:center}
@@ -106,8 +119,8 @@ button,.scr,.card{touch-action:manipulation}
 aside{padding-top:env(safe-area-inset-top);padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
 body.touch #hint{bottom:calc(70px + env(safe-area-inset-bottom))}
 body.touch.solo #hint{bottom:calc(24px + env(safe-area-inset-bottom))}
-body.touch #bar button{min-width:40px;height:40px}
-body.touch #layouts button{min-width:36px;height:36px}
+body.touch #bar button{min-width:38px;height:38px}
+body.touch #bar .pop button{min-width:60px}
 /* în ecran complet butoanele sunt mari */
 body.touch .scr.solo .umd{gap:8px}
 body.touch .scr.solo .umd button{min-width:40px;height:40px}
@@ -147,6 +160,13 @@ body.touch .scr.solo .st{font-size:12px;padding:1px 8px}
 @media(max-height:500px) and (min-width:601px){
   #list{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
+
+/* butoane adaptate pe cardurile din grilă (nu și în ecran complet) */
+.scr:not(.solo) .umd{gap:3px;padding:4px 4px 14px}
+.scr:not(.solo) .umd button{min-width:var(--b,26px);width:var(--b,26px);height:var(--b,26px)}
+.scr:not(.solo) .umd .ic{width:calc(var(--b,26px)*.55);height:calc(var(--b,26px)*.55)}
+#wall.tiny .scr:not(.solo) .st{display:none}
+#wall.tiny .scr:not(.solo) .name{font-size:11px}
 </style>
 </head>
 <body class="nolist">
@@ -156,8 +176,14 @@ body.touch .scr.solo .st{font-size:12px;padding:1px 8px}
 <div id="setup" hidden><div class="box"></div></div>
 <div id="hint"></div>
 <nav id="bar">
-  <span id="layouts"></span>
-  <button id="timer" title="Schimbare automată"><svg class="ic" aria-hidden="true"><use href="#i-timer"/></svg><b></b></button>
+  <div class="pill">
+    <button id="layBtn" title="Număr de ecrane"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18v14H3zM12 5v14M3 12h18"/></svg><b></b></button>
+    <div id="layouts" class="pop"></div>
+  </div>
+  <div class="pill">
+    <button id="timer" title="Schimbare automată"><svg class="ic" aria-hidden="true"><use href="#i-timer"/></svg><b></b></button>
+    <div id="timPop" class="pop"></div>
+  </div>
   <button id="refresh" title="Schimbă toate canalele"><svg class="ic" aria-hidden="true"><use href="#i-swap"/></svg></button>
   <button id="undo" title="Înapoi la canalele dinainte" hidden><svg class="ic" aria-hidden="true"><use href="#i-undo"/></svg></button>
   <button id="toggle" title="Canale"><svg class="ic" aria-hidden="true"><use href="#i-grid"/></svg></button>
@@ -516,7 +542,7 @@ function sync() {
   const touch = document.body.classList.contains('touch');
   $('hint').innerHTML = solo === null
     ? (touch ? '<kbd>tap</kbd>sunet<kbd>dublu tap</kbd>ecran complet' : '<kbd>OK</kbd>ecran complet<kbd>ține OK</kbd>schimbă canalul<kbd>F</kbd>favorit')
-    : (touch ? `<kbd>${IC('left')}${IC('right')}</kbd>glisează pentru alt canal<kbd>dublu tap</kbd>înapoi la grilă`
+    : (touch ? `<kbd>${IC('left')}${IC('right')}</kbd>glisează pentru alt canal<kbd>${IC('up')}${IC('down')}</kbd>sau<kbd>dublu tap</kbd>înapoi la grilă`
              : `<kbd>${IC('up')}${IC('down')}</kbd>alt canal<kbd>OK</kbd>listă<kbd>Back</kbd>ieșire`);
   applyCaps();
   paintFavs();
@@ -550,10 +576,12 @@ setInterval(() => {
 const TIMES = [0, 5, 10, 20, 30, 60, 180, 300, 600];
 let before = read('tvBefore', null); // ecranele de dinainte de cronometru
 let every = read('tvEvery', 0), left = every;
+const tname = t => !t ? 'Oprit' : t < 60 ? t + ' s' : t / 60 + ' min';
 function showTimer() {
-  const name = !every ? 'Oprit' : every < 60 ? every + ' s' : every / 60 + ' min';
   const rest = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
-  $('timer').querySelector('b').textContent = name + (every ? ' (' + rest + ')' : '');
+  $('timer').querySelector('b').textContent = every ? rest : '';
+  $('timer').classList.toggle('act', !!every);
+  [...$('timPop').children].forEach(b => b.classList.toggle('on', +b.dataset.t === every));
   $('undo').hidden = !before;
 }
 // după o alegere din grilă, următoarea pornire salvează un punct nou
@@ -583,18 +611,34 @@ $('undo').onclick = () => {
   showTimer();
   $('timer').focus();
 };
-$('timer').onclick = () => {
-  if (!before || renew) {
-    before = slots.slice();
-    renew = false;
-    save('tvBefore', before);
-    save('tvRenew', false);
-  }
-  every = TIMES[(TIMES.indexOf(every) + 1) % TIMES.length];
-  left = every;
-  save('tvEvery', every);
-  showTimer();
-};
+TIMES.forEach(t => {
+  const b = document.createElement('button');
+  b.dataset.t = t;
+  b.textContent = tname(t);
+  b.onclick = () => {
+    if (!before || renew) {
+      before = slots.slice();
+      renew = false;
+      save('tvBefore', before);
+      save('tvRenew', false);
+    }
+    every = left = t;
+    save('tvEvery', every);
+    showTimer();
+  };
+  $('timPop').append(b);
+});
+
+// pilulele cu meniu în sus: Layout și Timer
+const closePops = except => document.querySelectorAll('#bar .pill.open').forEach(p => p !== except && p.classList.remove('open'));
+['layBtn', 'timer'].forEach(id => $(id).onclick = () => {
+  const p = $(id).parentElement;
+  closePops(p);
+  p.classList.toggle('open');
+});
+$('bar').addEventListener('click', e => { if (e.target.closest('.pop button')) closePops(); });
+addEventListener('pointerdown', e => { if (!e.target.closest('#bar .pill')) closePops(); }, true);
+
 setInterval(() => {
   // în listă sau pe ecran complet cronometrul se resetează
   if (!every || isOpen() || solo !== null || document.hidden) left = every;
@@ -800,6 +844,34 @@ function zap(step) {
 
 let lastTap = { i: -1, t: 0 }; // pentru dublu tap
 
+// 1 tap = sunet pe streamul ăsta; 2 tap = ecran complet; 2 tap în ecran complet = înapoi la grilă
+// detectat direct din pointer events, deci merge și cu controalele ascunse
+function tapScreen(i) {
+  const now = Date.now();
+  const dbl = lastTap.i === i && now - lastTap.t < 350;
+  lastTap = { i, t: dbl ? 0 : now };
+  if (dbl) { if (solo === i) { Z.k > 1 ? zoomReset() : exitSolo(); } else enterSolo(i); return; }
+  if (solo === i) return;
+  sound = true;
+  select(i);
+}
+let tapDown = null, multiTouch = false;
+$('wall').addEventListener('pointerdown', e => {
+  if (!e.isPrimary) { multiTouch = true; tapDown = null; return; }
+  multiTouch = false;
+  tapDown = { x: e.clientX, y: e.clientY, t: Date.now() };
+});
+$('wall').addEventListener('pointerup', e => {
+  const d = tapDown;
+  tapDown = null;
+  if (!d || !e.isPrimary || multiTouch || e.target.closest('button')) return;
+  if (Date.now() - d.t > 400 || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 12) return;
+  const el = e.target.closest('.scr');
+  const i = screens.findIndex(s => s.el === el);
+  if (i >= 0) tapScreen(i);
+});
+$('wall').addEventListener('pointercancel', () => tapDown = null);
+
 function addScreen() {
   const i = screens.length;
   const el = document.createElement('div');
@@ -812,16 +884,6 @@ function addScreen() {
   const s = { el, video: q('video'), name: q('.name'), st: q('.st'), hls: null, url: null, timer: 0 };
   screens.push(s);
   new MutationObserver(() => s.st.dataset.s = s.st.textContent).observe(s.st, { childList: true });
-  // 1 tap = sunet pe streamul ăsta; 2 tap = ecran complet; 2 tap în ecran complet = înapoi la grilă
-  el.onclick = () => {
-    const now = Date.now();
-    const dbl = lastTap.i === i && now - lastTap.t < 350;
-    lastTap = { i, t: dbl ? 0 : now };
-    if (dbl) { if (solo === i) { Z.k > 1 ? zoomReset() : exitSolo(); } else enterSolo(i); return; }
-    if (solo === i) return;
-    sound = true;
-    select(i);
-  };
   q('.fav').onclick = e => { e.stopPropagation(); toggleFav(slots[i]); };
   q('.snd').onclick = e => { e.stopPropagation(); sound = !(sound && selected === i); select(i); };
   q('.lst').onclick = e => { e.stopPropagation(); select(i); openGallery(); };
@@ -846,11 +908,25 @@ function layout() {
     else seen.add(key(slots[i]));
   }
   fill();
-  let cols = COLS[count] || 2;
-  if (innerWidth < innerHeight) cols = count < 4 ? 1 : count < 12 ? 2 : 3;
+  // alege numărul de coloane care dă cel mai mare video 16:9 (fără spații goale sus/jos)
+  let cols = 1, best = 0;
+  for (let c = 1; c <= count; c++) {
+    const r = Math.ceil(count / c);
+    const cw = (innerWidth - 8 - 4 * (c - 1)) / c;
+    const ch = (innerHeight - 8 - 4 * (r - 1)) / r;
+    const w = Math.min(cw, ch * 16 / 9);
+    const area = w * w * 9 / 16;
+    if (area > best * 1.01) { best = area; cols = c; } // la egalitate, mai puține coloane
+  }
   $('wall').style.gridTemplateColumns = `repeat(${cols},minmax(0,1fr))`;
   $('wall').style.gridTemplateRows = `repeat(${Math.ceil(count / cols)},minmax(0,1fr))`;
+  // mărimea butoanelor se calculează după lățimea unui card, ca să încapă toate cele 5
+  const cellW = (innerWidth - 8 - 4 * (cols - 1)) / cols;
+  const b = Math.max(14, Math.min(26, Math.floor((cellW - 8 - 18) / 5)));
+  $('wall').style.setProperty('--b', b + 'px');
+  $('wall').classList.toggle('tiny', b < 24);
   [...$('layouts').children].forEach(b => b.classList.toggle('on', +b.textContent === count));
+  $('layBtn').querySelector('b').textContent = count;
   select(Math.min(selected, count - 1));
   sync();
 }
@@ -1068,7 +1144,7 @@ let idleTimer, wasIdle = false;
 function wake() {
   document.body.classList.remove('idle');
   clearTimeout(idleTimer);
-  idleTimer = setTimeout(() => { if (!isOpen()) document.body.classList.add('idle'); }, 2500);
+  idleTimer = setTimeout(() => { if (!isOpen() && !document.querySelector('#bar .pill.open')) document.body.classList.add('idle'); }, 2500);
 }
 addEventListener('pointerdown', e => { wasIdle = e.pointerType === 'touch' && document.body.classList.contains('idle'); wake(); }, true);
 // când controalele sunt ascunse, tapul nu apasă butoanele invizibile; tapul pe video merge normal (necesar pentru dublu tap)
@@ -1095,7 +1171,13 @@ $('wall').addEventListener('touchend', e => {
   swiping = false;
   const t = e.changedTouches[0];
   const dx = t.clientX - sx, dy = t.clientY - sy;
-  if (Date.now() - sTime > 700 || Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+  if (Date.now() - sTime > 700) return;
+  if (Math.abs(dy) > 80 && Math.abs(dy) > Math.abs(dx) * 1.5) { // sus sau jos = înapoi la ecranul principal
+    navigator.vibrate?.(12);
+    exitSolo();
+    return;
+  }
+  if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
   zap(dx < 0 ? 1 : -1); // stânga = următorul, dreapta = anteriorul
   navigator.vibrate?.(12);
   wake(); // arată numele noului canal 2,5 s
@@ -1113,7 +1195,7 @@ function rows() {
     return [all('.head input, .head button'), all('#topBox .seg button'), all(tab === 'fav' ? '#favs .card' : '#recent .card'), ...chunk(all('#list .card'), cols)].filter(r => r.length);
   }
   const cols = getComputedStyle($('wall')).gridTemplateColumns.split(' ').length;
-  return [...chunk(screens.map(s => s.el), cols), all('#bar button')];
+  return [...chunk(screens.map(s => s.el), cols), all('#bar button').filter(b => b.offsetParent)];
 }
 
 function move(dir) {
