@@ -7,6 +7,23 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#000000">
+<script>
+// iOS PWA: imagine de pornire la rezoluția exactă a ecranului; fără ea iOS poate lăsa bară neagră jos
+(() => {
+  if (navigator.standalone) return;
+  const r = devicePixelRatio, w = Math.min(screen.width, screen.height), h = Math.max(screen.width, screen.height);
+  const c = document.createElement('canvas');
+  c.width = w * r; c.height = h * r;
+  const x = c.getContext('2d');
+  x.fillStyle = '#080a10';
+  x.fillRect(0, 0, c.width, c.height);
+  const l = document.createElement('link');
+  l.rel = 'apple-touch-startup-image';
+  l.media = `(device-width:${w}px) and (device-height:${h}px) and (-webkit-device-pixel-ratio:${r}) and (orientation:portrait)`;
+  l.href = c.toDataURL('image/png');
+  document.head.append(l);
+})();
+</script>
 <title>Peretele TV</title>
 <script>
 // conectează din timp serverele streamurilor salvate, înainte să se descarce hls.js
