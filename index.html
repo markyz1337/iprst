@@ -185,8 +185,101 @@ body.touch .scr.solo .st{font-size:12px;padding:1px 8px}
 #wall.tiny .scr:not(.solo) .st{display:none}
 #wall.tiny .scr:not(.solo) .name{font-size:11px}
 
-/* PWA iOS: înălțime reală a ecranului, setată din JS */
-html,body,#wall,aside,#setup,.scr.solo{height:var(--H,100%)!important;bottom:auto!important}
+
+/* ---------- FULL SCREEN OVERRIDE ---------- */
+
+html,
+body {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100.1% !important;
+  min-height: 100.1% !important;
+  max-height: none !important;
+  overflow: hidden !important;
+}
+
+#wall {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100.1% !important;
+  min-height: 100.1% !important;
+
+  /* Fără padding jos */
+  padding-top: 25px !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  padding-bottom: 0 !important;
+
+  gap: 4px !important;
+}
+
+.scr.solo {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: auto !important;
+
+  width: 100% !important;
+  height: 100.1% !important;
+  min-height: 100.1% !important;
+
+  border-radius: 0 !important;
+  padding: 0 !important;
+}
+
+.scr.solo video {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: contain;
+}
+
+/* Butoanele de sus: 25px padding */
+.scr.solo .umd {
+  top: 0 !important;
+  padding-top: 25px !important;
+  padding-left: 10px !important;
+  padding-right: 10px !important;
+}
+
+/* Bara de jos nu rezervă spațiu */
+#bar {
+  bottom: 0 !important;
+  padding-bottom: 0 !important;
+}
+
+/* Galeria ocupă tot ecranul */
+aside {
+  position: fixed !important;
+  inset: 0 !important;
+  height: 100.1% !important;
+  padding-bottom: 0 !important;
+}
+
+/* Elimină spațiul inferior suplimentar */
+#list {
+  padding-bottom: 0 !important;
+}
+
+/* Ecranul de configurare */
+#setup {
+  height: 100.1% !important;
+  padding-bottom: 0 !important;
+}
+
+/* iOS */
+@supports (height: 100dvh) {
+  html,
+  body,
+  #wall,
+  aside,
+  #setup {
+    height: max(100.1dvh, 100.1%) !important;
+  }
+}
+
 </style>
 </head>
 <body class="nolist">
@@ -237,15 +330,27 @@ html,body,#wall,aside,#setup,.scr.solo{height:var(--H,100%)!important;bottom:aut
 const $ = id => document.getElementById(id);
 
 // PWA pe iOS: fereastra poate fi mai scurtă decât ecranul, deci folosim înălțimea reală
+
 function fitH() {
-  const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
-  const long = Math.max(screen.width, screen.height), short = Math.min(screen.width, screen.height);
-  const full = innerWidth > innerHeight ? short : long;
-  document.documentElement.style.setProperty('--H', (standalone && full > innerHeight ? full : innerHeight) + 'px');
+  const h = Math.max(
+    window.innerHeight,
+    document.documentElement.clientHeight,
+    screen.height
+  );
+
+  document.documentElement.style.setProperty(
+    '--H',
+    (h * 1.001) + 'px'
+  );
 }
+
 fitH();
+
 addEventListener('resize', fitH);
-addEventListener('orientationchange', () => setTimeout(fitH, 200));
+addEventListener('orientationchange', () => {
+  setTimeout(fitH, 200);
+});
+
 const IC = n => `<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
